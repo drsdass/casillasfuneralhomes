@@ -28,12 +28,16 @@ Deno.serve(async (req) => {
     if (typeof token !== 'string' || token.length < 32) return json({ error: 'This screen link is not valid.' }, 404)
     const { data: screen } = await supabase.from('tv_screens').select('*').eq('token', token).maybeSingle()
     if (!screen || !screen.active) return json({ error: 'This screen link is not valid or has been turned off.' }, 404)
-    await supabase.from('tv_screens').update({ last_seen_at: new Date().toISOString() }).eq('id', screen.id)
+    // Only note "last seen" every 5 minutes: a write on every 20-second poll was the biggest source of database disk activity.
+    const seen = screen.last_seen_at ? Date.parse(screen.last_seen_at) : 0
+    if (!seen || Date.now() - seen > 5 * 60_000) {
+      await supabase.from('tv_screens').update({ last_seen_at: new Date().toISOString() }).eq('id', screen.id)
+    }
 
     const orgId = screen.org_id
     const [{ data: locs }, { data: caseRows }, { data: staffRows }] = await Promise.all([
       supabase.from('locations').select('id, name').eq('org_id', orgId).eq('active', true),
-      supabase.from('cases').select('*').eq('org_id', orgId),
+      supabase.from('cases').select('id, location_id, case_number, decedent_first_name, decedent_last_name, color, disposition, board_disp, board_place, board_casket, board_flowers, board_birds, board_escort, service_date, service_location, visitation_location, visitation_date, visitation_end, custody_stage, type, status, updated_at').eq('org_id', orgId),
       supabase.from('staff_members').select('id, name').eq('org_id', orgId),
     ])
     const active = (caseRows ?? []).filter((c: any) =>
@@ -62,7 +66,7 @@ Deno.serve(async (req) => {
       return {
         id: c.id, locationId: c.location_id, caseNumber: c.case_number,
         firstName: c.decedent_first_name, lastName: c.decedent_last_name, color: c.color ?? undefined,
-        disposition: c.disposition, boardDisp: c.board_disp ?? undefined, boardPlace: c.board_place ?? undefined, boardFlowers: c.board_flowers ?? undefined, boardBirds: c.board_birds ?? undefined, boardEscort: c.board_escort ?? undefined, serviceDate: c.service_date ?? undefined, serviceLocation: c.service_location ?? undefined, visitationLocation: c.visitation_location ?? undefined, visitationDate: c.visitation_date ?? undefined, visitationEnd: c.visitation_end ?? undefined,
+        disposition: c.disposition, boardDisp: c.board_disp ?? undefined, boardPlace: c.board_place ?? undefined, boardCasket: c.board_casket ?? undefined, boardFlowers: c.board_flowers ?? undefined, boardBirds: c.board_birds ?? undefined, boardEscort: c.board_escort ?? undefined, serviceDate: c.service_date ?? undefined, serviceLocation: c.service_location ?? undefined, visitationLocation: c.visitation_location ?? undefined, visitationDate: c.visitation_date ?? undefined, visitationEnd: c.visitation_end ?? undefined,
         visits: evsFor(c.id, 'visitation'), services: evsFor(c.id, 'service'),
         flowers: status(c.id, /flower/i), birds: status(c.id, /dove|bird/i), escort: status(c.id, /escort|carriage/i),
         casketLines, custodyStage: c.custody_stage ?? undefined,

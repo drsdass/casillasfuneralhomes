@@ -36,6 +36,7 @@ export function caseToRow(c: Partial<FuneralCase>): Record<string, unknown> {
   if ('serviceLocation' in c) row.service_location = c.serviceLocation ?? null
   if (c.boardDisp !== undefined) row.board_disp = c.boardDisp || null
   if (c.boardPlace !== undefined) row.board_place = c.boardPlace || null
+  if (c.boardCasket !== undefined) row.board_casket = c.boardCasket || null
   if (c.boardFlowers !== undefined) row.board_flowers = c.boardFlowers || null
   if (c.boardBirds !== undefined) row.board_birds = c.boardBirds || null
   if (c.boardEscort !== undefined) row.board_escort = c.boardEscort || null
@@ -102,7 +103,7 @@ export function rowToCase(row: any): FuneralCase {
     serviceLocation: row.service_location ?? undefined,
     boardDisp: row.board_disp ?? undefined,
     boardPlace: row.board_place ?? undefined,
-    boardFlowers: row.board_flowers ?? undefined, boardBirds: row.board_birds ?? undefined, boardEscort: row.board_escort ?? undefined,
+    boardCasket: row.board_casket ?? undefined, boardFlowers: row.board_flowers ?? undefined, boardBirds: row.board_birds ?? undefined, boardEscort: row.board_escort ?? undefined,
     color: row.color ?? undefined,
     custodyStage: row.custody_stage,
     createdAt: row.created_at,

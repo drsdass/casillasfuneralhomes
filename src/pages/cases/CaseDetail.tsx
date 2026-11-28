@@ -123,7 +123,7 @@ export default function CaseDetail() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['case', caseId] }); queryClient.invalidateQueries({ queryKey: ['cases'] }); queryClient.invalidateQueries({ queryKey: ['board-data'] }) },
   })
   const setBoardExtraMutation = useMutation({
-    mutationFn: (patch: { boardFlowers?: string; boardBirds?: string; boardEscort?: string }) => api.updateCase(caseId!, patch, currentUser!),
+    mutationFn: (patch: { boardFlowers?: string; boardBirds?: string; boardEscort?: string; boardCasket?: string }) => api.updateCase(caseId!, patch, currentUser!),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['case', caseId] }); queryClient.invalidateQueries({ queryKey: ['cases'] }); queryClient.invalidateQueries({ queryKey: ['board-data'] }) },
   })
   const canEdit = currentUser ? canEditCases(currentUser.role) : false
@@ -411,6 +411,10 @@ export default function CaseDetail() {
                   </select>
                 </label>
               ))}
+              <label className="inline-flex items-center gap-1.5 text-slate-700" title="Tick when the casket is in stock or the order has been placed">
+                <input type="checkbox" checked={c.boardCasket === 'confirmed'} onChange={(e) => setBoardExtraMutation.mutate({ boardCasket: e.target.checked ? 'confirmed' : '' })} />
+                Casket confirmed (in stock / ordered)
+              </label>
               <span className="text-[11px] text-slate-400">shown on the TV Board</span>
             </div>
           )}

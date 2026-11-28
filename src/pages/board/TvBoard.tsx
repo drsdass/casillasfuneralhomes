@@ -219,15 +219,17 @@ function BoardRow({ r, color, loc, now, waitingSince }: { r: BoardRowData; color
   const dim = waitingSince ? 'opacity-90' : ''
   const n = Math.max(1, visits.length, services.length)
   const specialNotes = r.specials
+  // A line in the location's colour runs under the whole case, edge to edge, so the eye can follow a row across the board.
+  const line = { borderBottom: `3px solid ${color}` }
   return (
     <>
       {Array.from({ length: n }, (_, i) => {
         const v = visits[i], sv = services[i]
         const last = i === n - 1
         return (
-          <tr key={i} className={`${last ? 'border-b border-white/10' : ''} ${tint} ${dim} hover:bg-white/5 [&>td]:!py-1`}>
+          <tr key={i} className={`${tint} ${dim} hover:bg-white/5 [&>td]:!py-1`}>
             {i === 0 && (
-              <td rowSpan={n} className="py-3 px-3 pl-5 font-semibold whitespace-nowrap align-top border-b border-white/10" style={{ boxShadow: `inset 6px 0 0 ${color}` }}>
+              <td rowSpan={n} className="py-3 px-3 pl-5 font-semibold whitespace-nowrap align-top" style={{ boxShadow: `inset 6px 0 0 ${color}`, ...line }}>
                 <span className="inline-block h-2.5 w-2.5 rounded-full mr-2 align-middle" style={{ backgroundColor: r.color }} />
                 <span className="text-2xl font-bold align-middle leading-tight">{r.lastName}, {r.firstName}</span>
                 <span className="ml-3 align-middle inline-block text-sm font-semibold rounded px-1.5 py-0.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
@@ -239,17 +241,17 @@ function BoardRow({ r, color, loc, now, waitingSince }: { r: BoardRowData; color
                 )}
               </td>
             )}
-            <td className="py-3 px-3 text-slate-200 align-top">{v ? <EventLine e={v} range now={now} /> : i === 0 ? '—' : ''}</td>
-            <td className="py-3 px-3 text-slate-200 text-base align-top">{v || i === 0 ? <Staff e={v} /> : null}</td>
-            <td className="py-3 px-3 text-slate-200 align-top">{sv ? <EventLine e={sv} range={false} now={now} /> : i === 0 ? '—' : ''}</td>
-            <td className="py-3 px-3 text-slate-200 text-base align-top">{sv || i === 0 ? <Staff e={sv} /> : null}</td>
+            <td className="py-3 px-3 text-slate-200 align-top" style={last ? line : undefined}>{v ? <EventLine e={v} range now={now} /> : i === 0 ? '—' : ''}</td>
+            <td className="py-3 px-3 text-slate-200 text-base align-top" style={last ? line : undefined}>{v || i === 0 ? <Staff e={v} /> : null}</td>
+            <td className="py-3 px-3 text-slate-200 align-top" style={last ? line : undefined}>{sv ? <EventLine e={sv} range={false} now={now} /> : i === 0 ? '—' : ''}</td>
+            <td className="py-3 px-3 text-slate-200 text-base align-top" style={last ? line : undefined}>{sv || i === 0 ? <Staff e={sv} /> : null}</td>
             {i === 0 && (<>
-              <td rowSpan={n} className="py-3 px-3 text-slate-100 font-semibold whitespace-nowrap align-top border-b border-white/10">{r.boardDisp || <span className="text-slate-500 font-normal">—</span>}</td>
-              <td rowSpan={n} className="py-3 px-3 align-top border-b border-white/10"><ExtraCell state={extraState(r.boardFlowers, r.flowers, r.casketLines, FLOWERS_RE)} /></td>
-              <td rowSpan={n} className="py-3 px-3 align-top border-b border-white/10"><ExtraCell state={extraState(r.boardBirds, r.birds, r.casketLines, BIRDS_RE)} /></td>
-              <td rowSpan={n} className="py-3 px-3 align-top border-b border-white/10"><ExtraCell state={extraState(r.boardEscort, r.escort, r.casketLines, ESCORT_RE)} /></td>
-              <td rowSpan={n} className="py-3 px-3 text-slate-200 align-top border-b border-white/10">{(r.casketLines ? casketTypeFromLines(r.casketLines) : casketTypeFromLines(r.casket ? [r.casket] : [])) ?? '—'}</td>
-              <td rowSpan={n} className="py-3 px-3 text-slate-300 text-base min-w-[220px] break-words [overflow-wrap:anywhere] align-top border-b border-white/10">
+              <td rowSpan={n} className="py-3 px-3 text-slate-100 font-semibold whitespace-nowrap align-top" style={line}>{r.boardDisp || <span className="text-slate-500 font-normal">—</span>}</td>
+              <td rowSpan={n} className="py-3 px-3 align-top" style={line}><ExtraCell state={extraState(r.boardFlowers, r.flowers, r.casketLines, FLOWERS_RE)} /></td>
+              <td rowSpan={n} className="py-3 px-3 align-top" style={line}><ExtraCell state={extraState(r.boardBirds, r.birds, r.casketLines, BIRDS_RE)} /></td>
+              <td rowSpan={n} className="py-3 px-3 align-top" style={line}><ExtraCell state={extraState(r.boardEscort, r.escort, r.casketLines, ESCORT_RE)} /></td>
+              <td rowSpan={n} className="py-3 px-3 text-slate-200 align-top" style={line}>{(r.casketLines ? casketTypeFromLines(r.casketLines) : casketTypeFromLines(r.casket ? [r.casket] : [])) ?? '—'}{r.boardCasket === 'confirmed' && <Check size={20} strokeWidth={3} className="ml-1.5 inline text-emerald-400" aria-label="Casket confirmed" />}</td>
+              <td rowSpan={n} className="py-3 px-3 text-slate-300 text-base min-w-[220px] break-words [overflow-wrap:anywhere] align-top" style={line}>
                 {specialNotes.length > 0
                   ? <ul className="space-y-1">{specialNotes.map((x, k) => <li key={k} className="leading-snug">{specialNotes.length > 1 ? '• ' : ''}{x}</li>)}</ul>
                   : <span className="text-slate-500">—</span>}
@@ -276,7 +278,7 @@ function AwaitingChip({ r, color, loc }: { r: BoardRowData; color: string; loc: 
         <span className="text-xl font-bold whitespace-nowrap">{r.lastName}, {r.firstName}</span>
         <span className="text-xs font-semibold rounded px-1.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
         {r.boardDisp && <span className="text-base font-semibold text-slate-100">{r.boardDisp}</span>}
-        {casket && <span className="text-base text-slate-300">{casket}</span>}
+        {casket && <span className="text-base text-slate-300">{casket}{r.boardCasket === 'confirmed' && <Check size={16} strokeWidth={3} className="ml-1 inline text-emerald-400" aria-label="Casket confirmed" />}</span>}
         {extras.filter(([, s]) => s !== 'no').map(([label, s]) => (
           <span key={label} className={`text-sm font-semibold ${s === 'confirmed' ? 'text-emerald-400' : 'text-amber-300'}`}>{label}{s === 'confirmed' ? ' ✓' : ''}</span>
         ))}

@@ -354,6 +354,7 @@ export interface FuneralCase {
   visitationLocation?: string
   serviceDate?: string
   serviceLocation?: string
+  boardCasket?: string // 'confirmed' = casket is in stock / order placed (a check mark beside the casket on the TV Board); blank = no check
   boardFlowers?: string; boardBirds?: string; boardEscort?: string // 'no' | 'yes' | 'confirmed' on the TV Board; blank = worked out from the Orders
   boardPlace?: string // 'bottom' = pinned to the waiting section, 'top' = pinned to the main list, empty = automatic
   boardDisp?: string // DISP code shown on the TV Board (CVC, DMP, RNC, SHIP-OUT, ...)
