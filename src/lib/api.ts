@@ -2389,7 +2389,25 @@ export const api = {
       all.push(...(data ?? []))
       if ((data ?? []).length < 1000) break
     }
-    return all.map(rowToAuditLogEntry)
+    const caseIds = [...new Set(all.map((r) => r.case_id).filter(Boolean))] as string[]
+    const names = new Map<string, { name: string; num: string }>()
+    for (let i = 0; i < caseIds.length; i += 150) {
+      const { data: cs } = await supabase!.from('cases').select('id,case_number,decedent_first_name,decedent_last_name').in('id', caseIds.slice(i, i + 150))
+      for (const c of cs ?? []) names.set((c as any).id, { name: [(c as any).decedent_first_name, (c as any).decedent_last_name].filter(Boolean).join(' '), num: (c as any).case_number })
+    }
+    return all.map((r) => { const e = rowToAuditLogEntry(r); const n = r.case_id ? names.get(r.case_id) : undefined; if (n) { e.caseName = n.name; e.caseNumber = n.num } return e })
+  },
+
+  /** Recent changes to decedents' cases (decedent name, who, what), for the activity panels and pop-up alerts. Supervisor and up. */
+  async getCaseActivity(opts?: { limit?: number; caseId?: string; quiet?: boolean }): Promise<FeedEntry[]> {
+    if (USE_MOCK) return []
+    const { data, error } = await supabase!.rpc('case_activity', { p_limit: opts?.limit ?? 40, p_case: opts?.caseId ?? null, p_since: null, p_quiet: opts?.quiet ?? true })
+    if (error) throw error
+    return (data ?? []).map((r: any) => ({
+      id: String(r.id), at: r.at, table: r.table_name, action: r.action, caseId: r.case_id,
+      caseName: r.case_name ?? '', caseNumber: r.case_number ?? '', who: r.who, whoId: r.changed_by ?? undefined,
+      label: r.label ?? '', changes: r.changes ?? {},
+    }))
   },
 
   /** Field-by-field change history (who changed what, old → new). Admin-only by database rule. */
@@ -2424,6 +2442,7 @@ export const api = {
   },
 }
 
+import type { FeedEntry } from './activityText'
 export interface ChangeLogEntry {
   id: string; at: string; table: string; recordId: string; caseId?: string; caseName?: string
   action: 'insert' | 'update' | 'delete'; who: string; label: string

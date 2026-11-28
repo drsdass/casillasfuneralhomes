@@ -1,0 +1,3 @@
+-- Already applied to the live database. Feed behind "Recent Case Activity" and the pop-up alerts.
+-- (Needs src/db/../audit-detail.sql applied first: it creates the change_log table.)
+-- See migration "case_activity_feed": function public.case_activity(p_limit, p_case, p_since, p_quiet), supervisor and up, scoped to the user's locations.

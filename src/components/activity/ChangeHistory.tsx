@@ -2,23 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { api, type ChangeLogEntry } from '@/lib/api'
-
-const TABLES: Record<string, string> = {
-  cases: 'Case', case_contacts: 'Contact', case_documents: 'Document', case_notes: 'Note', case_quotes: 'Quote',
-  case_statements: 'Statement form', case_tasks: 'Task', calendar_events: 'Visitation / service', contracts: 'Contract',
-  contract_line_items: 'Contract item', custody_log: 'Custody move', families: 'Family', gpl_items: 'Price list item',
-  obituaries: 'Obituary', payments: 'Payment', quick_quotes: 'Quick quote', service_orders: 'Order',
-  staff_members: 'Staff member', task_templates: 'Task template', vendors: 'Vendor',
-}
-const VERB = { insert: 'Added', update: 'Changed', delete: 'Deleted' } as const
-
-const nice = (k: string) => k.split('.').map((p) => p.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')).join(' › ').replace(/^./, (c) => c.toUpperCase())
-function show(v: unknown): string {
-  if (v === null || v === undefined || v === '') return '(blank)'
-  if (typeof v === 'boolean') return v ? 'Yes' : 'No'
-  if (typeof v === 'object') return JSON.stringify(v)
-  return String(v)
-}
+import { TABLES, VERB, nice, show } from '@/lib/activityText'
 
 /** Who changed what, field by field (old → new). Admin-only; the database enforces that. */
 export function ChangeHistory({ caseId, limit = 1500, compact = false }: { caseId?: string; limit?: number; compact?: boolean }) {

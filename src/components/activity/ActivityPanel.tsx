@@ -7,6 +7,7 @@ import { History } from 'lucide-react'
 import { parseISO, formatDistanceToNow } from 'date-fns'
 import { Link } from 'react-router-dom'
 import type { AuditLogEntry } from '@/types'
+import { describe } from '@/lib/activityText'
 
 interface ActivityPanelProps {
   /** Scope the trail to one case (Case Detail, and anything else tied to a specific case). */
@@ -39,7 +40,22 @@ export function ActivityPanel({ caseId, entityType, entityId, title = 'Activity'
 
   if (!canSeePanel) return null
 
-  const filtered = (entityId ? entries.filter((e) => e.entityId === entityId) : entries).slice(0, limit)
+  // Case-related panels show the decedent's name and exactly what changed (from the detailed change history);
+  // older entries, from before that existed, fall back to the one-line summary with the name added.
+  const detailed = !!caseId || entityType === 'case' || (!entityType && !entityId)
+  const { data: feed = [] } = useQuery({
+    queryKey: ['case-feed', caseId ?? 'all'],
+    queryFn: () => api.getCaseActivity({ limit: 40, caseId, quiet: !caseId }),
+    enabled: canSeePanel && detailed,
+  })
+  type Item = { id: string; caseId?: string; name?: string; text: string; who: string; at: string }
+  const fromFeed: Item[] = feed.map((f) => ({ id: `f${f.id}`, caseId: f.caseId, name: f.caseName, text: describe(f), who: f.who, at: f.at }))
+  const oldest = fromFeed.length ? fromFeed[fromFeed.length - 1].at : undefined
+  const base = entityId ? entries.filter((e) => e.entityId === entityId) : entries
+  const fromLog: Item[] = base
+    .filter((e) => !detailed || !oldest || e.timestamp < oldest)
+    .map((e) => ({ id: e.id, caseId: e.caseId, name: e.caseName, text: e.summary.replace(/^Updated case [A-Z0-9-]+$/i, 'Updated the case'), who: e.changedByName, at: e.timestamp }))
+  const filtered = (detailed ? [...fromFeed, ...fromLog] : fromLog).slice(0, limit)
 
   return (
     <Card className={`p-4 ${sticky ? 'sticky top-6' : ''}`}>
@@ -52,9 +68,10 @@ export function ActivityPanel({ caseId, entityType, entityId, title = 'Activity'
         <div className="space-y-2.5">
           {filtered.map((entry) => (
             <div key={entry.id} className="text-xs leading-snug">
-              <div className="text-slate-700">{entry.summary}</div>
+              {entry.name && !caseId && (entry.caseId ? <Link to={`/cases/${entry.caseId}`} className="block font-semibold text-slate-900 hover:underline">{entry.name}</Link> : <div className="font-semibold text-slate-900">{entry.name}</div>)}
+              <div className="text-slate-700">{entry.text}</div>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                {entry.changedByName} · {formatDistanceToNow(parseISO(entry.timestamp), { addSuffix: true })}
+                {entry.who} · {formatDistanceToNow(parseISO(entry.at), { addSuffix: true })}
               </div>
             </div>
           ))}

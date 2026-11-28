@@ -5,6 +5,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { QueryClient, QueryClientProvider, MutationCache } from '@tanstack/react-query'
 import LiveSync from '@/components/layout/LiveSync'
+import ChangeAlerts from '@/components/layout/ChangeAlerts'
 import { SessionProvider } from '@/context/SessionContext'
 import { LanguageProvider } from '@/i18n/LanguageContext'
 import { EasyViewProvider } from '@/context/EasyViewContext'
@@ -66,6 +67,7 @@ export default function App() {
       <SessionProvider>
         <EasyViewProvider>
         <BrowserRouter>
+          <ChangeAlerts />
           <ErrorBoundary>
           <Routes>
             {/* Public routes — no staff auth */}
