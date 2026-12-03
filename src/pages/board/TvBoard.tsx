@@ -93,7 +93,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
 
   return (
     <div className="board-print print-target h-screen overflow-hidden bg-[#1f2a1c] text-white flex flex-col">
-      <div className="no-print flex items-center justify-between px-4 py-0.5 bg-black/20 gap-3">
+      <div className="no-print flex items-center justify-between bg-black/20 gap-3" style={{ padding: `${safe * 1.2}vh ${safe}vw 0.3vh` }}>
         {backTo ? (
           <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"><ArrowLeft size={15} /> Back</Link>
         ) : <div className="text-xs text-slate-300 w-20">{here}</div>}

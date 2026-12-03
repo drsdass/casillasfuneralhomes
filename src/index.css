@@ -97,3 +97,9 @@ html.easy main input[type='checkbox'], html.easy main input[type='radio'] { widt
   .board-print thead { display: table-header-group; }
   .board-print .board-pulse { animation: none !important; }
 }
+
+/* Printed forms: each page is scaled by PrintFit to fill exactly one sheet, and the next page starts on a fresh sheet. */
+@media print {
+  .print-fit { width: calc(7.4in / var(--pf, 1)); zoom: var(--pf, 1); }
+  .print-fit:not(:last-child) { break-after: page; page-break-after: always; }
+}

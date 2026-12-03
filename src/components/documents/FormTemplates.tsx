@@ -3,6 +3,7 @@ import type { FuneralCase } from '@/types'
 import { api } from '@/lib/api'
 import { withFirstCallDefaults } from '@/lib/firstCallPlace'
 import { resolveName } from '@/lib/vitalFields'
+import { PrintFit } from './PrintFit'
 import { getCompanyWebsite, shortLocationName } from '@/lib/company'
 import { useSession } from '@/context/SessionContext'
 import { BrandLogo } from '@/components/ui/BrandLogo'
@@ -81,7 +82,8 @@ function SigLine({ label, text }: { label: string; text?: string }) {
 // 1. Authorization for Release of Human Remains and Personal Property
 // ---------------------------------------------------------------------------
 
-export function ReleaseAuthorizationForm({ c }: { c: FuneralCase }) {
+export function ReleaseAuthorizationForm(props: Parameters<typeof ReleaseAuthorizationFormPage>[0]) { return <PrintFit><ReleaseAuthorizationFormPage {...props} /></PrintFit> }
+function ReleaseAuthorizationFormPage({ c }: { c: FuneralCase }) {
   // The facility comes from Place of Death, or from where the First Call says the body was picked up.
   const facility = withFirstCallDefaults(c).decedent.placeOfDeath ?? ''
   // Last 4 of the Social Security number: read from the encrypted copy (an audited read), only when one is on file.
@@ -162,7 +164,8 @@ export function ReleaseAuthorizationForm({ c }: { c: FuneralCase }) {
 // 2. Authorization to Accept or Decline Embalming
 // ---------------------------------------------------------------------------
 
-export function EmbalmingAuthorizationForm({ c }: { c: FuneralCase }) {
+export function EmbalmingAuthorizationForm(props: Parameters<typeof EmbalmingAuthorizationFormPage>[0]) { return <PrintFit><EmbalmingAuthorizationFormPage {...props} /></PrintFit> }
+function EmbalmingAuthorizationFormPage({ c }: { c: FuneralCase }) {
   return (
     <div className="text-sm text-slate-900">
       <Letterhead />
@@ -267,7 +270,8 @@ export function EmbalmingAuthorizationForm({ c }: { c: FuneralCase }) {
 // 3. Disclosure of Preneed Funeral Agreement
 // ---------------------------------------------------------------------------
 
-export function PreneedDisclosureForm({ c, locationLicense }: { c: FuneralCase; locationLicense: string }) {
+export function PreneedDisclosureForm(props: Parameters<typeof PreneedDisclosureFormPage>[0]) { return <PrintFit><PreneedDisclosureFormPage {...props} /></PrintFit> }
+function PreneedDisclosureFormPage({ c, locationLicense }: { c: FuneralCase; locationLicense: string }) {
   return (
     <div className="text-sm text-slate-900">
       <Letterhead />
@@ -359,7 +363,8 @@ export function PreneedDisclosureForm({ c, locationLicense }: { c: FuneralCase; 
 // document something already in the system.
 // ---------------------------------------------------------------------------
 
-export function FirstCallForm({ c }: { c?: FuneralCase }) {
+export function FirstCallForm(props: Parameters<typeof FirstCallFormPage>[0]) { return <PrintFit><FirstCallFormPage {...props} /></PrintFit> }
+function FirstCallFormPage({ c }: { c?: FuneralCase }) {
   const fc = c?.firstCall
   const hhmm = (t?: string) => (t && /^\d{2}:\d{2}$/.test(t) ? t : undefined)
   return (
@@ -538,7 +543,7 @@ export function VitalSheetForm({ c, ssn }: { c: FuneralCase; ssn?: string | null
       {/* PAGE 1 — matches "This form contains the data needed to      */}
       {/* complete the California Certificate of Death" exactly        */}
       {/* ------------------------------------------------------------- */}
-      <div className="mb-3">
+      <PrintFit><div className="mb-3">
         <div className="flex justify-between items-start mb-2">
           <div className="text-[11px] font-medium leading-tight max-w-[40%]">This form contains the data needed to complete the California Certificate of Death</div>
           <div className="flex text-right gap-2 w-1/2 justify-end">
@@ -687,13 +692,13 @@ export function VitalSheetForm({ c, ssn }: { c: FuneralCase; ssn?: string | null
           <div className="flex items-baseline gap-2"><span className="w-20 font-medium shrink-0">Sisters</span><span className={ro}>{vs?.sisters ?? ''}</span></div>
           <div className="flex items-baseline gap-2"><span className="w-20 font-medium shrink-0">Brothers</span><span className={ro}>{vs?.brothers ?? ''}</span></div>
         </div>
-      </div>
+      </div></PrintFit>
 
       {/* ------------------------------------------------------------- */}
       {/* PAGE 2 — matches the back page (Flowers / Cards / Doctor /    */}
       {/* Receiving Funeral Director) exactly                          */}
       {/* ------------------------------------------------------------- */}
-      <div className="break-before-page pt-6 border-t-2 border-dashed border-slate-300 mt-6">
+      <PrintFit><div className="pt-6 border-t-2 border-dashed border-slate-300 mt-6 print:mt-0 print:pt-0 print:border-0">
         <div className="grid grid-cols-2 gap-4 mb-4">
           <div className="flex items-baseline gap-2"><span className="font-medium shrink-0">Church:</span><span className={ro}>{vs?.churchName ?? ''}</span></div>
           <div className="flex items-baseline gap-2"><span className="font-medium shrink-0">Pastor:</span><span className={ro}>{vs?.pastorName ?? ''}</span></div>
@@ -741,7 +746,7 @@ export function VitalSheetForm({ c, ssn }: { c: FuneralCase; ssn?: string | null
           <div className="flex items-baseline gap-2"><span className="font-medium shrink-0">medallions</span><span className={ro}>{vs?.medallions ?? ''}</span></div>
           <div className="flex items-baseline gap-2"><span className="font-medium shrink-0">charms</span><span className={ro}>{vs?.charms ?? ''}</span></div>
         </div>
-      </div>
+      </div></PrintFit>
     </div>
   )
 }

@@ -1261,7 +1261,7 @@ export default function CaseDetail() {
               getPdf={async () => { const { pdfFromElement } = await import('@/lib/pdfGenerator'); if (!formPreviewRef.current) throw new Error('Open the form first.'); return pdfFromElement(formPreviewRef.current) }} />
           )}
           <div className="print-target doc-fit" ref={formPreviewRef}>
-            <Card className="p-8 max-w-2xl">
+            <Card className="p-8 max-w-2xl print:max-w-none print:border-0 print:shadow-none print:p-0 print:rounded-none">
               {previewTemplate === 'release' && <ReleaseAuthorizationForm c={c} />}
               {previewTemplate === 'embalming' && <EmbalmingAuthorizationForm c={c} />}
               {previewTemplate === 'preneed' && <PreneedDisclosureForm c={c} locationLicense={location.licenseNumber ?? ''} />}
