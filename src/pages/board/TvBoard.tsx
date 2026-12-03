@@ -34,10 +34,12 @@ export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: 
       const cs = getComputedStyle(b)
       const W = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
       if (!W || !H) return
-      let best = minScale
+      // A phone is too narrow for every column: keep the text readable (at least half size) and let it swipe sideways.
+      const floor = widthOnly && W < 900 ? Math.max(minScale, 0.5) : minScale
+      let best = floor
       // From full size downwards, find the largest size where the board (re-wrapped to the wider space) fits.
       // It also grows past normal size (up to 1.8x) when there is room, so a lighter day is easier to read from across the room.
-      for (let sc = widthOnly ? 1.2 : 1.8; sc >= minScale; sc = Math.round((sc - (sc > 1.05 ? 0.05 : 0.025)) * 1000) / 1000) {
+      for (let sc = widthOnly ? 1.2 : 1.8; sc >= floor; sc = Math.round((sc - (sc > 1.05 ? 0.05 : 0.025)) * 1000) / 1000) {
         el.style.width = `${W / sc}px`
         if ((widthOnly || el.scrollHeight * sc <= H) && el.scrollWidth * sc <= W + 1) { best = sc; break }
       }
@@ -54,7 +56,7 @@ export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: 
   }, [minScale, widthOnly])
 
   return (
-    <div ref={box} className={`board-fit flex-1 min-h-0 ${minScale > 0.2 ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`} style={{ padding: `${safe * 0.5}vh ${safe}vw ${safe}vh` }}>
+    <div ref={box} className={`board-fit flex-1 min-h-0 ${minScale > 0.2 ? 'overflow-auto' : 'overflow-hidden'}`} style={{ padding: `${safe * 0.5}vh ${safe}vw ${safe}vh` }}>
       <div ref={inner} className="board-inner" style={{ transform: `scale(${scale})`, transformOrigin: 'top left', ...(minScale > 0.2 ? { height: 'auto' } : {}) }}>{children}</div>
     </div>
   )
@@ -101,7 +103,7 @@ export function BoardView({ data, backTo, safe = 2, canOpen = true }: { data: Bo
 
   return (
     <div className="board-print print-target h-screen overflow-hidden bg-[#1f2a1c] text-white flex flex-col">
-      <div className="no-print flex items-center justify-between bg-black/20 gap-3" style={{ padding: `${safe * 1.2}vh ${safe}vw 0.3vh` }}>
+      <div className="no-print flex flex-wrap items-center justify-between bg-black/20 gap-x-3 gap-y-1" style={{ padding: `${safe * 1.2}vh ${safe}vw 0.3vh` }}>
         {backTo ? (
           <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"><ArrowLeft size={15} /> Back</Link>
         ) : <div className="text-xs text-slate-300 w-20">{here}</div>}
