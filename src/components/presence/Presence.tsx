@@ -68,8 +68,9 @@ export function PresenceHeartbeat() {
   const id = currentUser?.id
   useEffect(() => {
     if (!id) return
+    // A computer with the app open in a tab that is behind another window still counts as online; a phone only when it is on screen.
     const beat = () => {
-      if (document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible' && deviceKind() === 'phone') return
       api.touchPresence(id, deviceKind()).then(() => setTimeout(() => qc.invalidateQueries({ queryKey: ['presence'] }), 400)).catch(() => { /* try again next minute */ })
     }
     beat()

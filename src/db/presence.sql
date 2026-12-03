@@ -29,7 +29,7 @@ $$;
 create or replace function presence_list()
 returns table (staff_id uuid, device text, online boolean, last_seen timestamptz)
 language sql security definer stable set search_path = public as $$
-  select p.staff_id, p.device, p.last_seen > now() - interval '3 minutes', p.last_seen
+  select p.staff_id, p.device, p.last_seen > now() - interval '5 minutes', p.last_seen
   from staff_presence p
   join staff_members sm on sm.id = p.staff_id
   where sm.org_id = active_org_id()
