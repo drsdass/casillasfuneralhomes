@@ -61,7 +61,18 @@ export function CaseEventsPanel({ caseObj: c, canEdit, currentUser }: { caseObj:
   })
   const confirmPlace = useMutation({
     mutationFn: (e: CalendarEvent) => api.updateEvent(e.id, { placeConfirmed: !e.placeConfirmed }, currentUser),
-    onSuccess: refresh,
+    // Show the change at once, then confirm with the server; roll back and say so if it fails.
+    onMutate: async (e: CalendarEvent) => {
+      await qc.cancelQueries({ queryKey: ['events'] })
+      const prev = qc.getQueryData<CalendarEvent[]>(['events'])
+      qc.setQueryData<CalendarEvent[]>(['events'], (old) => (old ?? []).map((x) => (x.id === e.id ? { ...x, placeConfirmed: !e.placeConfirmed } : x)))
+      return { prev }
+    },
+    onError: (err, _e, ctx) => {
+      if (ctx?.prev) qc.setQueryData(['events'], ctx.prev)
+      setErr(err instanceof Error ? err.message : 'Could not save the confirmation.')
+    },
+    onSettled: refresh,
   })
   const remove = useMutation({
     mutationFn: async (e: CalendarEvent) => {
@@ -88,6 +99,7 @@ export function CaseEventsPanel({ caseObj: c, canEdit, currentUser }: { caseObj:
         </div>
         {canEdit && <button type="button" onClick={() => open()} className="inline-flex items-center gap-1.5 rounded-md bg-[#3b4a35] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4d5f45]"><Plus size={14} /> Add one</button>}
       </div>
+      {!draft && err && <p className="mb-2 text-sm text-red-600">{err}</p>}
       {events.length === 0 ? <p className="text-sm text-slate-500">None yet. Press <b>Add one</b>, or fill in the Vital Sheet and they appear here.</p> : (
         <ul className="divide-y divide-slate-100">
           {events.map((e) => (
