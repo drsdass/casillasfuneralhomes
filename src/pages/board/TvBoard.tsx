@@ -19,6 +19,7 @@ import { shortLocationName } from '@/lib/company'
  * whenever something on the board changes, the TV is resized, or the list loads.
  */
 export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: ReactNode; safe?: number; minScale?: number }) {
+  const widthOnly = minScale > 0.2 // computer view: every column fits across the screen, the list scrolls down
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
@@ -35,9 +36,9 @@ export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: 
       let best = minScale
       // From full size downwards, find the largest size where the board (re-wrapped to the wider space) fits.
       // It also grows past normal size (up to 1.8x) when there is room, so a lighter day is easier to read from across the room.
-      for (let sc = 1.8; sc >= minScale; sc = Math.round((sc - (sc > 1.05 ? 0.05 : 0.025)) * 1000) / 1000) {
+      for (let sc = widthOnly ? 1.2 : 1.8; sc >= minScale; sc = Math.round((sc - (sc > 1.05 ? 0.05 : 0.025)) * 1000) / 1000) {
         el.style.width = `${W / sc}px`
-        if (el.scrollHeight * sc <= H && el.scrollWidth * sc <= W + 1) { best = sc; break }
+        if ((widthOnly || el.scrollHeight * sc <= H) && el.scrollWidth * sc <= W + 1) { best = sc; break }
       }
       el.style.width = `${W / best}px`
       setScale((old) => (Math.abs(old - best) > 0.001 ? best : old))
@@ -49,7 +50,7 @@ export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: 
     window.addEventListener('resize', schedule)
     const tick = setInterval(schedule, 5000) // safety net
     return () => { mo.disconnect(); window.removeEventListener('resize', schedule); clearInterval(tick); cancelAnimationFrame(raf) }
-  }, [minScale])
+  }, [minScale, widthOnly])
 
   return (
     <div ref={box} className={`board-fit flex-1 min-h-0 ${minScale > 0.2 ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`} style={{ padding: `${safe * 0.5}vh ${safe}vw ${safe}vh` }}>
@@ -123,7 +124,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
         </div>
       </div>
 
-      <FitToScreen safe={safe} minScale={backTo ? 0.9 : 0.2}>
+      <FitToScreen safe={safe} minScale={backTo ? 0.4 : 0.2}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="text-sm uppercase tracking-wide text-[#d9c78f] border-b-2 border-[#4d5f45]">
