@@ -74,6 +74,10 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
     return () => clearInterval(t)
   }, [])
   const [only, setOnly] = useState('')
+  // Click a name and its whole row lights up; it clears by itself after a minute.
+  const [sel, setSel] = useState<string | null>(null)
+  useEffect(() => { if (!sel) return; const t = window.setTimeout(() => setSel(null), 60_000); return () => window.clearTimeout(t) }, [sel])
+  const pick = (id: string) => setSel((c) => (c === id ? null : id))
   const colors = boardLocColors(data.locations)
   const shown = only ? data.rows.filter((r) => r.locationId === only) : data.rows
   const split = boardSplit(shown, now)
@@ -143,7 +147,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
           </thead>
           <tbody className="text-[1.7rem] leading-snug">
             {scheduled.map((r) => (
-              <BoardRow key={r.id} r={r} now={now} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} />
+              <BoardRow key={r.id} r={r} now={now} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo ? `/cases/${r.id}` : undefined} />
             ))}
             {awaiting.length > 0 && (
               <tr>
@@ -167,7 +171,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
                   </td>
                 </tr>
                 {split.waiting.map((r) => (
-                  <BoardRow key={r.id} r={r} now={now} waitingSince={split.doneAt.get(r)} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} />
+                  <BoardRow key={r.id} r={r} now={now} waitingSince={split.doneAt.get(r)} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo ? `/cases/${r.id}` : undefined} />
                 ))}
               </>
             )}
@@ -219,11 +223,11 @@ const Staff = ({ e }: { e?: BoardEvent }) => (e && e.staff.length > 0 ? <>{e.sta
 /** What the board says a finished case is waiting on, by where it is in the custody chain. */
 const WAIT_TEXT: Record<string, string> = { crematory: 'At the crematory', ashes_received: 'Ashes received — release / pickup', cemetery_burial: 'Burial / cemetery', funeral_home: 'Cremation / shipping / burial', chapel_service: 'Cremation / shipping / burial', in_transit: 'In transit' }
 
-function BoardRow({ r, color, loc, now, waitingSince }: { r: BoardRowData; color: string; loc: string; now: Date; waitingSince?: string }) {
+function BoardRow({ r, color, loc, now, waitingSince, selected, onPick, openTo }: { r: BoardRowData; color: string; loc: string; now: Date; waitingSince?: string; selected?: boolean; onPick?: () => void; openTo?: string }) {
   // The calendar events when there are any; otherwise the visitation / service saved on the case itself.
   const { visits, services } = boardEventsOf(r)
   const wait = waitingSince ? (WAIT_TEXT[r.custodyStage ?? ''] ?? CUSTODY_STAGE_LABELS[r.custodyStage as keyof typeof CUSTODY_STAGE_LABELS] ?? 'Open') : ''
-  const tint = waitingSince ? 'bg-amber-300/[0.09]' : ''
+  const tint = selected ? '[&>td]:!bg-yellow-300/30 [&_.text-slate-500]:!text-slate-100 [&_.text-slate-400]:!text-white [&_.text-slate-300]:!text-white [&_.text-slate-200]:!text-white' : waitingSince ? 'bg-amber-300/[0.09]' : ''
   const dim = waitingSince ? 'opacity-90' : ''
   const n = Math.max(1, visits.length, services.length)
   const specialNotes = r.specials
@@ -237,10 +241,11 @@ function BoardRow({ r, color, loc, now, waitingSince }: { r: BoardRowData; color
         return (
           <tr key={i} className={`${tint} ${dim} hover:bg-white/5 [&>td]:!py-1`}>
             {i === 0 && (
-              <td rowSpan={n} className="py-3 px-2 pl-5 font-semibold whitespace-nowrap align-top" style={{ boxShadow: `inset 6px 0 0 ${color}`, ...line }}>
+              <td rowSpan={n} onClick={onPick} title="Click to highlight this row" className="cursor-pointer py-3 px-2 pl-5 font-semibold whitespace-nowrap align-top" style={{ boxShadow: `inset 6px 0 0 ${color}`, ...line }}>
                 <span className="inline-block h-2.5 w-2.5 rounded-full mr-2 align-middle" style={{ backgroundColor: r.color }} />
                 <span className="text-[2rem] font-bold align-middle leading-tight">{r.lastName}, {r.firstName}</span>
                 <span className="ml-3 align-middle inline-block text-lg font-semibold rounded px-1.5 py-0.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
+                {selected && openTo && <Link to={openTo} onClick={(e) => e.stopPropagation()} className="no-print mt-1 block text-base font-semibold text-yellow-200 underline">Open case →</Link>}
                 {waitingSince && (
                   <div className="mt-1 text-base font-semibold text-amber-300">
                     <span className="rounded bg-amber-300/20 px-1.5 py-0.5">Waiting: {wait}</span>
