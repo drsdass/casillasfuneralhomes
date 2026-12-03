@@ -18,7 +18,7 @@ import { shortLocationName } from '@/lib/company'
  * It shrinks the whole board just enough to fit (and lets text re-wrap wider as it shrinks), and re-checks
  * whenever something on the board changes, the TV is resized, or the list loads.
  */
-export function FitToScreen({ children, safe = 2 }: { children: ReactNode; safe?: number }) {
+export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: ReactNode; safe?: number; minScale?: number }) {
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
@@ -32,10 +32,10 @@ export function FitToScreen({ children, safe = 2 }: { children: ReactNode; safe?
       const cs = getComputedStyle(b)
       const W = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
       if (!W || !H) return
-      let best = 0.2
+      let best = minScale
       // From full size downwards, find the largest size where the board (re-wrapped to the wider space) fits.
       // It also grows past normal size (up to 1.8x) when there is room, so a lighter day is easier to read from across the room.
-      for (let sc = 1.8; sc >= 0.2; sc = Math.round((sc - (sc > 1.05 ? 0.05 : 0.025)) * 1000) / 1000) {
+      for (let sc = 1.8; sc >= minScale; sc = Math.round((sc - (sc > 1.05 ? 0.05 : 0.025)) * 1000) / 1000) {
         el.style.width = `${W / sc}px`
         if (el.scrollHeight * sc <= H && el.scrollWidth * sc <= W + 1) { best = sc; break }
       }
@@ -49,11 +49,11 @@ export function FitToScreen({ children, safe = 2 }: { children: ReactNode; safe?
     window.addEventListener('resize', schedule)
     const tick = setInterval(schedule, 5000) // safety net
     return () => { mo.disconnect(); window.removeEventListener('resize', schedule); clearInterval(tick); cancelAnimationFrame(raf) }
-  }, [])
+  }, [minScale])
 
   return (
-    <div ref={box} className="board-fit flex-1 min-h-0 overflow-hidden" style={{ padding: `${safe * 0.5}vh ${safe}vw ${safe}vh` }}>
-      <div ref={inner} className="board-inner" style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>{children}</div>
+    <div ref={box} className={`board-fit flex-1 min-h-0 ${minScale > 0.2 ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'}`} style={{ padding: `${safe * 0.5}vh ${safe}vw ${safe}vh` }}>
+      <div ref={inner} className="board-inner" style={{ transform: `scale(${scale})`, transformOrigin: 'top left', ...(minScale > 0.2 ? { height: 'auto' } : {}) }}>{children}</div>
     </div>
   )
 }
@@ -72,8 +72,10 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
     const t = setInterval(() => setNow(new Date()), 60_000)
     return () => clearInterval(t)
   }, [])
+  const [only, setOnly] = useState('')
   const colors = boardLocColors(data.locations)
-  const split = boardSplit(data.rows, now)
+  const shown = only ? data.rows.filter((r) => r.locationId === only) : data.rows
+  const split = boardSplit(shown, now)
   // Cases with nothing scheduled yet (no visitation, no service) share a compact block instead of a full row each.
   const hasEvents = (r: BoardRowData) => { const e = boardEventsOf(r); return e.visits.length > 0 || e.services.length > 0 }
   const scheduled = split.current.filter(hasEvents)
@@ -106,7 +108,12 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
             <button type="button" onClick={printBoard} className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-1 text-sm text-slate-100 hover:bg-white/10"><Printer size={15} /> Print</button>
           )}
           <div className="flex items-center gap-3 text-xs">
-            {used.map((l) => (
+            {backTo && used.length > 1 && <button type="button" onClick={() => setOnly('')} className={`rounded px-2 py-0.5 ${only === '' ? 'bg-white/20 text-white' : 'text-slate-300 hover:bg-white/10'}`}>All</button>}
+            {used.map((l) => backTo ? (
+              <button type="button" key={l.id} onClick={() => setOnly(only === l.id ? '' : l.id)} className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 ${only === l.id ? 'bg-white/20 text-white' : 'text-slate-200 hover:bg-white/10'}`}>
+                <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: colors.get(l.id) }} />{shortLocationName(l.name)}
+              </button>
+            ) : (
               <span key={l.id} className="inline-flex items-center gap-1.5 text-slate-200">
                 <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: colors.get(l.id) }} />{shortLocationName(l.name)}
               </span>
@@ -116,7 +123,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
         </div>
       </div>
 
-      <FitToScreen safe={safe}>
+      <FitToScreen safe={safe} minScale={backTo ? 0.9 : 0.2}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="text-sm uppercase tracking-wide text-[#d9c78f] border-b-2 border-[#4d5f45]">
