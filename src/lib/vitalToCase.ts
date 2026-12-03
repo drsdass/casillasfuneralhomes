@@ -124,3 +124,33 @@ export function deriveVitalEvents(vs: VitalSheetInfo): VitalEventItem[] {
   return out
 }
 export const VITAL_EVENT_KEYS: (keyof VitalSheetInfo)[] = ['rosaryDate', 'rosaryTime', 'rosaryPlace', 'massDate', 'gravesideDate', 'gravesideTime', 'gravesidePlace']
+
+/** The part of the Vital Sheet that an event on the case's Services list corresponds to. */
+export type EventSlot = 'visitation' | 'rosary' | 'mass' | 'graveside'
+export interface SlotEvent { type: string; label?: string; start: string; end: string; location?: string; main: boolean }
+
+export function eventSlot(e: SlotEvent): EventSlot | null {
+  const l = (e.label ?? '').toLowerCase()
+  if (/rosary|vigil/.test(l)) return 'rosary'
+  if (e.type === 'burial' || /graveside|committal|burial/.test(l)) return 'graveside'
+  if (e.type === 'service') return 'mass'
+  if (e.type === 'visitation' && e.main) return 'visitation'
+  return null
+}
+
+const dayStr = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const clock = (iso: string) => { const d = new Date(iso); const h = d.getHours(); return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}${h < 12 ? 'AM' : 'PM'}` }
+
+/**
+ * What the Vital Sheet's Visitation / Rosary / Mass / Graveside boxes should say after someone adds or changes an event on the
+ * case's Services list. Only the boxes for that kind of event are touched. `removed` clears them.
+ */
+export function vitalPatchFromEvent(e: SlotEvent, removed = false): Partial<VitalSheetInfo> {
+  const slot = eventSlot(e)
+  if (!slot) return {}
+  if (slot === 'visitation') return removed ? { visitationDate: '', visitationHours: '' } : { visitationDate: dayStr(e.start), visitationHours: `${clock(e.start)} - ${clock(e.end)}` }
+  const by = (e.label ?? '').split(/\s[-–—]\s/).slice(1).join(' - ').trim()
+  if (slot === 'rosary') return removed ? { rosaryDate: '', rosaryTime: '', rosaryPlace: '', rosaryBy: '' } : { rosaryDate: dayStr(e.start), rosaryTime: clock(e.start), rosaryPlace: e.location ?? '', rosaryBy: by }
+  if (slot === 'mass') return removed ? { massDate: '', massTime: '', massPlace: '', massBy: '' } : { massDate: dayStr(e.start), massTime: clock(e.start), massPlace: e.location ?? '', massBy: by }
+  return removed ? { gravesideDate: '', gravesideTime: '', gravesidePlace: '', gravesideBy: '' } : { gravesideDate: dayStr(e.start), gravesideTime: clock(e.start), gravesidePlace: e.location ?? '', gravesideBy: by }
+}

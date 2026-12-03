@@ -5,6 +5,7 @@ import { Check, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Time24 } from '@/components/ui/DateTime24'
 import type { CalendarEvent, FuneralCase, StaffMember } from '@/types'
+import { vitalPatchFromEvent } from '@/lib/vitalToCase'
 
 const LABELS = ['Private', 'Public', 'Rosary', 'Vigil', 'Mass', 'Funeral service', 'Graveside', 'Memorial', 'Committal', 'Disinterment']
 const KIND = { visitation: 'Visitation', service: 'Service', burial: 'Burial' } as const
@@ -26,6 +27,11 @@ export function CaseEventsPanel({ caseObj: c, canEdit, currentUser }: { caseObj:
   const [err, setErr] = useState('')
   const names = new Map(staff.map((s) => [s.id, s.name]))
   const people = staff.filter((s) => s.locationIds.includes(c.locationId))
+  // The Vital Sheet shows the same visitation / rosary / mass / graveside, so keep its boxes in step with this list.
+  const mirror = async (e: { type: string; label?: string; start: string; end: string; location?: string; main: boolean }, removed = false) => {
+    const p = vitalPatchFromEvent(e, removed)
+    if (Object.keys(p).length) await api.updateCase(c.id, { vitalSheet: { ...(c.vitalSheet ?? {}), ...p } as never }, currentUser)
+  }
   const refresh = () => { for (const k of ['events', 'case', 'cases', 'board-data']) qc.invalidateQueries({ queryKey: [k] }) }
 
   const save = useMutation({
@@ -44,8 +50,10 @@ export function CaseEventsPanel({ caseObj: c, canEdit, currentUser }: { caseObj:
         await api.updateEvent(d.id, { type: d.type, title, start, end, location: place ?? '', label: d.label.trim(), participantIds: d.staff, ...(d.confirmed !== d.origConfirmed ? { placeConfirmed: d.confirmed } : {}) }, currentUser)
         // The case's main visitation / service also lives on the case itself; keep the two the same.
         if (d.main) await api.updateCase(c.id, d.type === 'visitation' ? { visitationDate: start, visitationEnd: end, visitationLocation: place } : { serviceDate: start, serviceLocation: place }, currentUser)
+        await mirror({ type: d.type, label: d.label.trim(), start, end, location: place, main: d.main })
       } else {
         await api.createEvent({ orgId: c.orgId, locationId: c.locationId, caseId: c.id, title, type: d.type, start, end, location: place, label: d.label.trim() || (d.type === 'burial' ? 'Burial' : undefined), source: 'extra', participantIds: d.staff }, currentUser)
+        await mirror({ type: d.type, label: d.label.trim() || (d.type === 'burial' ? 'Burial' : ''), start, end, location: place, main: false })
       }
     },
     onSuccess: () => { setDraft(null); setErr(''); refresh() },
@@ -58,6 +66,7 @@ export function CaseEventsPanel({ caseObj: c, canEdit, currentUser }: { caseObj:
   const remove = useMutation({
     mutationFn: async (e: CalendarEvent) => {
       await api.deleteEvent(e.id, currentUser)
+      await mirror({ type: e.type, label: e.label ?? '', start: e.start, end: e.end, location: e.location, main: isMain(e) }, true)
       if (isMain(e)) await api.updateCase(c.id, (e.type === 'visitation' ? { visitationDate: null, visitationEnd: null, visitationLocation: null } : { serviceDate: null, serviceLocation: null }) as never, currentUser)
     },
     onSuccess: refresh,
