@@ -9,6 +9,7 @@ import { LocationPicker, useDefaultLocation } from '@/components/ui/LocationPick
 import { api } from '@/lib/api'
 import { quickQuotes } from '@/lib/quickQuotes'
 import { quotes as caseQuotes } from '@/lib/quotes'
+import { applyQuoteToCase } from '@/lib/quoteToCase'
 import { getErrorMessage } from '@/lib/errors'
 import { Card, SectionHeading } from '@/components/ui/Primitives'
 import { ArrowLeft, Sparkles } from 'lucide-react'
@@ -205,9 +206,10 @@ export default function CaseForm() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['cases'] })
       if (result && fromQuote && !isEdit && !fromQuote.convertedCaseId) {
-        caseQuotes.create(result.id, { name: fromQuote.name || fromQuote.label, packages: fromQuote.packages, lines: fromQuote.lines, tax: fromQuote.tax, credit: fromQuote.credit, validUntil: fromQuote.validUntil, note: fromQuote.note }, currentUser!)
+        caseQuotes.create(result.id, { name: fromQuote.name || fromQuote.label, packages: fromQuote.packages, lines: fromQuote.lines, tax: fromQuote.tax, credit: fromQuote.credit, validUntil: fromQuote.validUntil, note: fromQuote.note, forms: fromQuote.forms, taxRate: fromQuote.taxRate }, currentUser!)
+          .then(() => applyQuoteToCase(result.id, result.locationId, fromQuote, currentUser!).catch(() => {}))
           .then(() => quickQuotes.update(fromQuote.id, { convertedCaseId: result.id }))
-          .then(() => { queryClient.invalidateQueries({ queryKey: ['quick-quotes'] }); queryClient.invalidateQueries({ queryKey: ['case-quotes', result.id] }) })
+          .then(() => { queryClient.invalidateQueries({ queryKey: ['quick-quotes'] }); queryClient.invalidateQueries({ queryKey: ['case-quotes', result.id] }); queryClient.invalidateQueries({ queryKey: ['case-statements', result.id] }); queryClient.invalidateQueries({ queryKey: ['contracts'] }) })
           .catch(() => {})
       }
       if (result) navigate(new URLSearchParams(location.search).get('flow') ? `/cases/${result.id}/guide` : `/cases/${result.id}`)

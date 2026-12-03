@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -8,7 +8,7 @@ import { useSession } from '@/context/SessionContext'
 import { api } from '@/lib/api'
 import { shortLocationName, getCompanyName } from '@/lib/company'
 import { money, defaultValidUntil, type QuoteLine } from '@/lib/quotes'
-import { quickQuotes, quickQuoteEmailText, type QuickQuote } from '@/lib/quickQuotes'
+import { quickQuotes, type QuickQuote } from '@/lib/quickQuotes'
 import { summarize, withTaxRate, repKey, DEFAULT_TAX_RATE, taxRateForLocation, type StatementSummary } from '@/lib/statementItems'
 import type { Raw, SheetDef } from '@/lib/sheetEngine'
 import { StatementSheet } from '@/components/statement/StatementSheet'
@@ -18,6 +18,7 @@ import { resolveSheets, stamp } from '@/lib/statementSheets'
 import { QuoteView } from '@/components/quote/QuoteView'
 import { freezeDates } from '@/lib/quoteForms'
 import { ComposeEmail } from '@/components/ui/ComposeEmail'
+import { emailPdf, pdfFileName, coverNote } from '@/lib/emailPdf'
 
 const badge: Record<QuickQuote['status'], string> = { draft: 'bg-slate-100 text-slate-700', sent: 'bg-emerald-100 text-emerald-800', void: 'bg-red-50 text-red-700' }
 const inputCls = 'mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base bg-white'
@@ -44,6 +45,7 @@ function QuoteList({ onNew, onReuse, compare, setCompare }: { onNew: () => void;
   const [autoPrint, setAutoPrint] = useState(false)
   const [emailing, setEmailing] = useState<QuickQuote | null>(null)
   const viewing = list.find((q) => q.id === viewId)
+  const mailDocRef = useRef<HTMLDivElement>(null)
   const locOf = (q: QuickQuote) => locations.find((l) => l.id === q?.locationId)
   const refresh = () => qc.invalidateQueries({ queryKey: ['quick-quotes'] })
   const patch = useMutation({ mutationFn: ({ id, p }: { id: string; p: Parameters<typeof quickQuotes.update>[1] }) => quickQuotes.update(id, p), onSuccess: refresh })
@@ -151,11 +153,14 @@ function QuoteList({ onNew, onReuse, compare, setCompare }: { onNew: () => void;
         </>
       )}
 
+      {emailing && createPortal(<div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 768, background: '#fff', pointerEvents: 'none' }}><div ref={mailDocRef}><Doc q={emailing} loc={locOf(emailing)} /></div></div>, document.body)}
+
       {emailing && (
         <ComposeEmail
           to={emailing.contactEmail ?? ''}
           subject={`${emailing.name ? emailing.name + ' — ' : ''}Quote ${emailing.label} from ${getCompanyName()}`}
-          body={quickQuoteEmailText(emailing, locOf(emailing))}
+          body={coverNote((emailing.forName || '').trim().split(/\s+/)[0], `the quote ${emailing.label}${emailing.name ? ` (${emailing.name})` : ''} you asked about`, locOf(emailing)?.phone, emailing.validUntil ? format(parseISO(emailing.validUntil), 'MMMM d, yyyy') : undefined)}
+          attachment={{ name: pdfFileName(`Quote_${emailing.label}`), make: () => emailPdf(mailDocRef.current) }}
           onSent={(to) => patch.mutate({ id: emailing.id, p: { status: 'sent', sentAt: new Date().toISOString(), sentTo: to } })}
           onClose={() => setEmailing(null)}
         />

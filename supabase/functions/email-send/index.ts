@@ -60,14 +60,23 @@ const toB64Url = (bytes: Uint8Array) => toB64(bytes).replace(/\+/g, '-').replace
 const utf8 = (t: string) => new TextEncoder().encode(t)
 const mimeWord = (t: string) => (/^[\x20-\x7e]*$/.test(t) ? t : `=?UTF-8?B?${btoa(String.fromCharCode(...utf8(t)))}?=`)
 /** A plain-text email in Gmail's format. Replies carry In-Reply-To/References so they stay in the same Gmail conversation. */
-function gmailRaw(from: string, to: string, subject: string, text: string, replyToRfcId?: string | null): string {
-  const b64body = toB64(utf8(text)).replace(/(.{76})/g, '$1\r\n')
-  const lines = [
+type Att = { name: string; contentType: string; base64: string }
+function gmailRaw(from: string, to: string, subject: string, text: string, replyToRfcId?: string | null, atts: Att[] = []): string {
+  const wrap = (b64: string) => b64.replace(/(.{76})/g, '$1\r\n')
+  const b64body = wrap(toB64(utf8(text)))
+  const head = [
     `From: ${from}`, `To: ${to}`, `Subject: ${mimeWord(subject)}`, 'MIME-Version: 1.0',
     ...(replyToRfcId ? [`In-Reply-To: ${replyToRfcId}`, `References: ${replyToRfcId}`] : []),
-    'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64body,
   ]
-  return toB64Url(utf8(lines.join('\r\n')))
+  if (atts.length === 0) return toB64Url(utf8([...head, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64body].join('\r\n')))
+  const bd = `=_cas_${crypto.randomUUID().replace(/-/g, '')}`
+  const parts = [
+    ...head, `Content-Type: multipart/mixed; boundary="${bd}"`, '',
+    `--${bd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64body,
+    ...atts.flatMap((a) => [`--${bd}`, `Content-Type: ${a.contentType}; name="${mimeWord(a.name)}"`, 'Content-Transfer-Encoding: base64', `Content-Disposition: attachment; filename="${mimeWord(a.name)}"`, '', wrap(a.base64)]),
+    `--${bd}--`, '',
+  ]
+  return toB64Url(utf8(parts.join('\r\n')))
 }
 
 Deno.serve(async (req) => {
@@ -99,6 +108,10 @@ Deno.serve(async (req) => {
 
     const { token, address, provider } = await accessToken(orgId)
     const auth = { Authorization: `Bearer ${token}`, 'content-type': 'application/json' }
+    const atts: Att[] = (Array.isArray(b.attachments) ? b.attachments : []).slice(0, 5)
+      .map((a: any) => ({ name: String(a?.name ?? 'attachment').replace(/[\r\n"\\/]+/g, ' ').slice(0, 120), contentType: String(a?.contentType ?? 'application/pdf').replace(/[\r\n;"]+/g, '').slice(0, 80), base64: String(a?.base64 ?? '').replace(/[^A-Za-z0-9+/=]/g, '') }))
+      .filter((a: Att) => a.base64.length > 0)
+    if (atts.reduce((n, a) => n + a.base64.length, 0) > 12_000_000) return json({ error: 'The attachment is too large to email.' }, 413)
     const fullText = `${text}\n\n— ${staff.name}\n${companyName}`
 
     let threadId: string | null = null
@@ -111,7 +124,7 @@ Deno.serve(async (req) => {
         threadId = orig.thread_id ?? null
         caseId = caseId ?? orig.case_id ?? null
         // A true reply (keeps the conversation and quoted message) when it goes back to the person who wrote.
-        if (orig.direction === 'in' && orig.from_address?.toLowerCase() === to) {
+        if (atts.length === 0 && orig.direction === 'in' && orig.from_address?.toLowerCase() === to) {
           replyRfc = orig.rfc_message_id ?? null
           if (provider === 'microsoft') {
             const r = await fetch(`${GRAPH}/me/messages/${orig.graph_message_id}/reply`, {
@@ -126,7 +139,7 @@ Deno.serve(async (req) => {
       // Gmail: one send call; with the thread id and the original Message-ID it joins the same conversation.
       const r = await fetch(`${GMAIL}/messages/send`, {
         method: 'POST', headers: auth,
-        body: JSON.stringify({ raw: gmailRaw(`${companyName} <${address}>`, to, subject, fullText, replyRfc), ...(threadId && replyRfc ? { threadId } : {}) }),
+        body: JSON.stringify({ raw: gmailRaw(`${companyName} <${address}>`, to, subject, fullText, replyRfc, atts), ...(threadId && replyRfc ? { threadId } : {}) }),
       })
       if (!r.ok) throw new Error(`Gmail could not send it: ${(await r.text()).slice(0, 300)}`)
       const sent = await r.json()
@@ -134,7 +147,7 @@ Deno.serve(async (req) => {
     } else if (!sentAsReply) {
       const r = await fetch(`${GRAPH}/me/sendMail`, {
         method: 'POST', headers: auth,
-        body: JSON.stringify({ message: { subject, body: { contentType: 'Text', content: fullText }, toRecipients: [{ emailAddress: { address: to } }] }, saveToSentItems: true }),
+        body: JSON.stringify({ message: { subject, body: { contentType: 'Text', content: fullText }, toRecipients: [{ emailAddress: { address: to } }], ...(atts.length ? { attachments: atts.map((a) => ({ '@odata.type': '#microsoft.graph.fileAttachment', name: a.name, contentType: a.contentType, contentBytes: a.base64 })) } : {}) }, saveToSentItems: true }),
       })
       if (!r.ok) throw new Error(`Outlook could not send it: ${(await r.text()).slice(0, 300)}`)
     }
@@ -142,7 +155,7 @@ Deno.serve(async (req) => {
     const row = {
       graph_message_id: `sent-${crypto.randomUUID()}`, thread_id: threadId, direction: 'out',
       from_address: address, from_name: companyName, to_address: to, org_id: orgId,
-      subject, preview: text.slice(0, 300), body: fullText, received_at: new Date().toISOString(),
+      subject, preview: text.slice(0, 300), body: atts.length ? `${fullText}\n\n[Attached: ${atts.map((a) => a.name).join(', ')}]` : fullText, received_at: new Date().toISOString(),
       case_id: caseId, match_status: 'confirmed', attachments: [], sent_by: staff.id, sent_by_name: staff.name,
     }
     const { data: saved, error } = await supabase.from('inbound_emails').insert(row).select().single()

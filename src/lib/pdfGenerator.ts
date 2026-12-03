@@ -8,9 +8,12 @@ import html2canvas from 'html2canvas-pro'
  * saving to permanent storage — until now, "print" was the only output
  * format, which isn't something SignRequest's API can send to a signer.
  */
-export async function pdfFromElement(el: HTMLElement): Promise<Blob> {
-  return pdfFromElements([el])
+export async function pdfFromElement(el: HTMLElement, opts?: PdfOpts): Promise<Blob> {
+  return pdfFromElements([el], opts)
 }
+
+/** `small` keeps the file light enough to email (JPEG pages at a lower resolution). */
+export interface PdfOpts { small?: boolean }
 
 /** What a form box says on paper. A date box holds 2026-11-17 inside; on the page it must read 11/17/2026 (and times as 3:30 PM). */
 function inputText(el: HTMLInputElement | HTMLTextAreaElement): string {
@@ -45,14 +48,14 @@ async function waitForFonts(): Promise<void> {
 }
 
 /** Several documents in one PDF: each starts on a fresh page. */
-export async function pdfFromElements(els: HTMLElement[]): Promise<Blob> {
+export async function pdfFromElements(els: HTMLElement[], opts: PdfOpts = {}): Promise<Blob> {
   await waitForFonts()
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' })
   const pageWidth = pdf.internal.pageSize.getWidth()
   const pageHeight = pdf.internal.pageSize.getHeight()
   for (let i = 0; i < els.length; i++) {
     const canvas = await html2canvas(els[i], {
-      scale: 2,
+      scale: opts.small ? 1.5 : 2,
       useCORS: true,
       backgroundColor: '#ffffff',
       // html2canvas clips the text inside <input> boxes (the bottoms of letters get cut off).
@@ -70,18 +73,18 @@ export async function pdfFromElements(els: HTMLElement[]): Promise<Blob> {
         })
       },
     })
-    const imgData = canvas.toDataURL('image/png')
+    const imgData = opts.small ? canvas.toDataURL('image/jpeg', 0.8) : canvas.toDataURL('image/png')
     const imgWidth = pageWidth
     const imgHeight = (canvas.height * imgWidth) / canvas.width
     if (i > 0) pdf.addPage()
     let heightLeft = imgHeight
     let position = 0
-    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight)
+    pdf.addImage(imgData, opts.small ? 'JPEG' : 'PNG', 0, position, imgWidth, imgHeight)
     heightLeft -= pageHeight
     while (heightLeft > 0) {
       position = heightLeft - imgHeight
       pdf.addPage()
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight)
+      pdf.addImage(imgData, opts.small ? 'JPEG' : 'PNG', 0, position, imgWidth, imgHeight)
       heightLeft -= pageHeight
     }
   }

@@ -5,10 +5,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { Printer, Mail, Eye, X, Ban, Undo2, FileText, FileSignature } from 'lucide-react'
 import { api } from '@/lib/api'
-import { quotes, quoteEmailText, quoteLabel, money, type CaseQuote } from '@/lib/quotes'
+import { quotes, quoteLabel, money, type CaseQuote } from '@/lib/quotes'
 import { ComposeEmail } from '@/components/ui/ComposeEmail'
 import { getCompanyName } from '@/lib/company'
 import { QuoteView } from './QuoteView'
+import { applyQuoteToCase } from '@/lib/quoteToCase'
+import { emailPdf, pdfFileName, coverNote } from '@/lib/emailPdf'
 import type { FuneralCase, StaffMember } from '@/types'
 
 const badge: Record<CaseQuote['status'], string> = {
@@ -26,6 +28,7 @@ export function CaseQuotes({ caseObj: c, canEdit, currentUser, onGoToOrders }: {
   const [emailing, setEmailing] = useState<CaseQuote | null>(null)
   const [signingQuote, setSigningQuote] = useState<CaseQuote | null>(null)
   const docRef = useRef<HTMLDivElement>(null)
+  const mailDocRef = useRef<HTMLDivElement>(null)
   const viewing = list.find((q) => q.id === viewId)
   const refresh = () => qc.invalidateQueries({ queryKey: ['case-quotes', c.id] })
   const patch = useMutation({ mutationFn: ({ id, p }: { id: string; p: Parameters<typeof quotes.update>[1] }) => quotes.update(id, p), onSuccess: refresh })
@@ -37,6 +40,11 @@ export function CaseQuotes({ caseObj: c, canEdit, currentUser, onGoToOrders }: {
     return () => window.clearTimeout(t)
   }, [viewing, autoPrint])
 
+  const useForOrder = useMutation({
+    mutationFn: (q: CaseQuote) => applyQuoteToCase(c.id, c.locationId, q, currentUser),
+    onSuccess: () => { for (const k of ['case-statements', 'contracts', 'cases']) qc.invalidateQueries({ queryKey: [k] }); onGoToOrders() },
+  })
+  const contactName = (x: FuneralCase) => (x.contacts.find((y) => y.isPrimary) ?? x.contacts[0])?.name ?? ''
   const contactEmail = (c.contacts.find((x) => x.isPrimary) ?? c.contacts[0])?.email ?? ''
 
   return (
@@ -79,6 +87,7 @@ export function CaseQuotes({ caseObj: c, canEdit, currentUser, onGoToOrders }: {
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => setViewId(q.id)} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><Eye size={14} /> View</button>
                 <button type="button" onClick={() => { setViewId(q.id); setAutoPrint(true) }} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><Printer size={14} /> Print</button>
+                {canEdit && q.status !== 'void' && q.forms && Object.keys(q.forms).length > 0 && <button type="button" disabled={useForOrder.isPending} onClick={() => { if (confirm('Use this quote for the order? It fills the Orders tab (editable) and updates the invoice and TV board. Anything already entered on those package tabs is replaced.')) useForOrder.mutate(q) }} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"><FileText size={14} /> Use for the order</button>}
                 {canEdit && q.status !== 'void' && <button type="button" onClick={() => setEmailing(q)} className="inline-flex items-center gap-1.5 rounded-md bg-[#3b4a35] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#4d5f45]"><Mail size={14} /> Email to family</button>}
                 {canEdit && (q.status === 'void'
                   ? <button type="button" onClick={() => patch.mutate({ id: q.id, p: { status: q.sentAt ? 'sent' : 'draft' } })} className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"><Undo2 size={14} /> Restore</button>
@@ -115,11 +124,14 @@ export function CaseQuotes({ caseObj: c, canEdit, currentUser, onGoToOrders }: {
           getPdf={async () => { const { pdfFromElement } = await import('@/lib/pdfGenerator'); if (!docRef.current) throw new Error('Open the quote first.'); return pdfFromElement(docRef.current) }} />
       )}
 
+      {emailing && createPortal(<div aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 768, background: '#fff', pointerEvents: 'none' }}><div ref={mailDocRef}><QuoteView quote={emailing} label={quoteLabel(c, emailing)} caseObj={c} location={location} /></div></div>, document.body)}
+
       {emailing && (
         <ComposeEmail
           to={contactEmail}
           subject={`${emailing.name ? emailing.name + ' — ' : ''}Quote ${quoteLabel(c, emailing)} from ${getCompanyName()}`}
-          body={quoteEmailText(emailing, c, location)}
+          body={coverNote((contactName(c)).split(/\s+/)[0], `your quote ${quoteLabel(c, emailing)} for ${c.decedent.firstName} ${c.decedent.lastName}${emailing.name ? ` (${emailing.name})` : ''}`, location?.phone, emailing.validUntil ? format(parseISO(emailing.validUntil), 'MMMM d, yyyy') : undefined)}
+          attachment={{ name: pdfFileName(`${c.decedent.lastName}_Quote_${quoteLabel(c, emailing)}`), make: () => emailPdf(mailDocRef.current) }}
           caseId={c.id}
           onSent={(to) => patch.mutate({ id: emailing.id, p: { status: 'sent', sentAt: new Date().toISOString(), sentTo: to } })}
           onClose={() => setEmailing(null)}

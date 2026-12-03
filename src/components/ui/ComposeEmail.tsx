@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Send, X, Loader2 } from 'lucide-react'
+import { Send, X, Loader2, Paperclip } from 'lucide-react'
 import { useSession } from '@/context/SessionContext'
 import { useLanguage } from '@/i18n/LanguageContext'
 import { api } from '@/lib/api'
@@ -8,8 +8,10 @@ import { DictateButton } from '@/components/ui/DictateButton'
 import type { InboundEmail } from '@/types'
 
 /** Write or reply to an email from the shared funeral home address. The system records who sent it. */
-export function ComposeEmail({ to: initialTo = '', subject: initialSubject = '', body: initialBody = '', forward, caseId, replyTo, onClose, onSent }: {
+export function ComposeEmail({ to: initialTo = '', subject: initialSubject = '', body: initialBody = '', forward, caseId, replyTo, attachment, onClose, onSent }: {
   to?: string; subject?: string; body?: string; forward?: boolean; caseId?: string; replyTo?: InboundEmail; onClose: () => void
+  /** A PDF made at the moment of sending (so it is always the current form) and attached to the email. */
+  attachment?: { name: string; make: () => Promise<Blob> }
   /** Called once the email has gone out, with the address it was sent to. */
   onSent?: (to: string) => void
 }) {
@@ -23,7 +25,16 @@ export function ComposeEmail({ to: initialTo = '', subject: initialSubject = '',
   const [sent, setSent] = useState(false)
 
   const send = useMutation({
-    mutationFn: () => api.sendEmail({ to: to.trim(), subject: subject.trim(), body, caseId, replyToEmailId: replyTo?.id }, currentUser!),
+    mutationFn: async () => {
+      let attachments: { name: string; contentType: string; base64: string }[] | undefined
+      if (attachment) {
+        const blob = await attachment.make()
+        const bytes = new Uint8Array(await blob.arrayBuffer())
+        let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+        attachments = [{ name: attachment.name, contentType: 'application/pdf', base64: btoa(bin) }]
+      }
+      return api.sendEmail({ to: to.trim(), subject: subject.trim(), body, caseId, replyToEmailId: replyTo?.id, attachments }, currentUser!)
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['emails'] })
       qc.invalidateQueries({ queryKey: ['case-emails'] })
@@ -52,6 +63,7 @@ export function ComposeEmail({ to: initialTo = '', subject: initialSubject = '',
           <label className="block text-sm font-medium text-slate-700">{tx('Message', 'Mensaje')}
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-base" />
           </label>
+          {attachment && <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-700"><Paperclip size={14} /> {attachment.name} <span className="text-xs text-slate-400">{tx('(PDF, attached automatically)', '(PDF, se adjunta automáticamente)')}</span></div>}
           <DictateButton onText={(t) => setBody((b) => (b ? `${b} ${t}` : t))} />
           <p className="text-xs text-slate-500">
             {tx(`Sent from the funeral home email, signed with your name (${currentUser?.name}). A record of who sent it is kept.`,

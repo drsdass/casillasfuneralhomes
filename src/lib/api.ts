@@ -1485,10 +1485,10 @@ export const api = {
 
   /** Sends an email from the shared mailbox. The server records who sent it. */
   async sendEmail(
-    params: { to: string; subject: string; body: string; caseId?: string; replyToEmailId?: string },
+    params: { to: string; subject: string; body: string; caseId?: string; replyToEmailId?: string; attachments?: { name: string; contentType: string; base64: string }[] },
     sentBy: StaffMember
   ): Promise<InboundEmail> {
-    if (USE_MOCK) return delay(mockStore.sendEmail(params, sentBy))
+    if (USE_MOCK) return delay(mockStore.sendEmail({ to: params.to, subject: params.subject, body: params.body, caseId: params.caseId, replyToEmailId: params.replyToEmailId }, sentBy))
     const { data, error } = await supabase!.functions.invoke('email-send', { body: { ...params, orgId: sentBy.orgId } })
     if (error) {
       const context = (error as { context?: Response }).context
@@ -1506,7 +1506,7 @@ export const api = {
     const email = rowToEmail(data.email)
     logAuditReal({
       entityType: 'email', entityId: email.id, caseId: params.caseId ?? email.caseId, action: 'create',
-      summary: `Emailed ${params.to} \u2014 "${params.subject}"`, changedBy: sentBy.id,
+      summary: `Emailed ${params.to} \u2014 "${params.subject}"${params.attachments?.length ? ' (PDF attached)' : ''}`, changedBy: sentBy.id,
     })
     return email
   },
