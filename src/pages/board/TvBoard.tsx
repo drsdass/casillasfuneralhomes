@@ -10,6 +10,7 @@ import { boardDay, boardRange, boardClock, casketTypeFromLines } from '@/lib/boa
 import { boardSplit, boardEventsOf, eventPhase, extraState, FLOWERS_RE, BIRDS_RE, ESCORT_RE, type BoardExtra } from '@/lib/boardDisp'
 import { ArrowLeft, Check, Clock, Printer } from 'lucide-react'
 import { getCompanyName } from '@/lib/company'
+import { featureTicked } from '@/lib/permissions'
 import { BrandLogo } from '@/components/ui/BrandLogo'
 import { shortLocationName } from '@/lib/company'
 
@@ -66,7 +67,7 @@ export const boardLocColors = (locations: { id: string; name: string }[]) => {
 }
 
 /** The board itself. Used by the logged-in /board page and by a wall monitor's private /tv/<link> page. */
-export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?: string; safe?: number }) {
+export function BoardView({ data, backTo, safe = 2, canOpen = true }: { data: BoardData; backTo?: string; safe?: number; canOpen?: boolean }) {
   useKeepAwake()
   const [now, setNow] = useState(new Date())
   useEffect(() => {
@@ -147,14 +148,14 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
           </thead>
           <tbody className="text-[1.7rem] leading-snug">
             {scheduled.map((r) => (
-              <BoardRow key={r.id} r={r} now={now} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo ? `/cases/${r.id}` : undefined} />
+              <BoardRow key={r.id} r={r} now={now} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo && canOpen ? `/cases/${r.id}` : undefined} />
             ))}
             {awaiting.length > 0 && (
               <tr>
                 <td colSpan={11} className="px-3 pt-3 pb-2 border-b border-white/10">
                   <div className="mb-1.5 text-sm font-bold uppercase tracking-wider text-[#d9c78f]">Awaiting arrangements — nothing scheduled yet <span className="font-semibold text-slate-400">({awaiting.length})</span></div>
                   <div className="grid grid-cols-3 gap-x-8 gap-y-1.5">
-                    {awaiting.map((r) => <AwaitingChip key={r.id} r={r} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo ? `/cases/${r.id}` : undefined} />)}
+                    {awaiting.map((r) => <AwaitingChip key={r.id} r={r} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo && canOpen ? `/cases/${r.id}` : undefined} />)}
                   </div>
                 </td>
               </tr>
@@ -171,7 +172,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
                   </td>
                 </tr>
                 {split.waiting.map((r) => (
-                  <BoardRow key={r.id} r={r} now={now} waitingSince={split.doneAt.get(r)} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo ? `/cases/${r.id}` : undefined} />
+                  <BoardRow key={r.id} r={r} now={now} waitingSince={split.doneAt.get(r)} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo && canOpen ? `/cases/${r.id}` : undefined} />
                 ))}
               </>
             )}
@@ -190,7 +191,7 @@ export default function TvBoard() {
   const { currentUser } = useSession()
   const { data } = useQuery({ queryKey: ['board-data'], queryFn: loadBoardData, refetchInterval: 20_000 })
   if (!currentUser || !data) return null
-  return <BoardView data={data} backTo="/" />
+  return <BoardView data={data} backTo="/" canOpen={featureTicked(currentUser, 'board-cases')} />
 }
 
 function ExtraCell({ state }: { state: BoardExtra }) {

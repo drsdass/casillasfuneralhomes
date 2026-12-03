@@ -145,6 +145,7 @@ export const TOGGLEABLE_FEATURES: { key: string; label: string }[] = [
   { key: 'obituaries', label: 'Obituaries (public pages)' },
   { key: 'site-events', label: 'Website events' },
   { key: 'board', label: 'TV Board' },
+  { key: 'board-cases', label: 'Open cases from the TV Board' },
   { key: 'admin', label: 'Admin' },
 ]
 
