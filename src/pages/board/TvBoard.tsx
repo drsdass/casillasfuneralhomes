@@ -215,7 +215,7 @@ function EventLine({ e, range, now }: { e: BoardEvent; range: boolean; now: Date
         {phase === 'now' && <span className="rounded bg-emerald-400/20 px-1.5 text-sm font-bold tracking-wider text-emerald-300">NOW</span>}
         {phase === 'today' && <span className="rounded bg-yellow-300/20 px-1.5 text-sm font-bold tracking-wider text-yellow-200">TODAY</span>}
         {sub && <span className="text-[1.35rem] text-slate-400">· {sub}</span>}
-        {sub && e.confirmed && <Check size={22} strokeWidth={3} className="text-emerald-400" aria-label="Confirmed" />}
+        {e.confirmed && <Check size={22} strokeWidth={3} className="text-emerald-400" aria-label="Confirmed" />}
       </div>
     </div>
   )

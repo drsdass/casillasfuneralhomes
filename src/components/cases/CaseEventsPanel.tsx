@@ -87,8 +87,8 @@ export function CaseEventsPanel({ caseObj: c, canEdit, currentUser }: { caseObj:
               <span className="font-medium text-slate-900">{e.label || (isMain(e) ? 'Main' : '')}</span>
               <span className="text-slate-700">{format(parseISO(e.start), 'EEE M/d · h:mm a')}{e.type === 'visitation' || new Date(e.end) > new Date(e.start) ? ` – ${format(parseISO(e.end), isSameDay(parseISO(e.start), parseISO(e.end)) ? 'h:mm a' : 'EEE M/d h:mm a')}` : ''}</span>
               {e.location && <span className="text-slate-500">{e.location}</span>}
-              {e.location && (canEdit
-                ? <button type="button" onClick={() => confirmPlace.mutate(e)} title={e.placeConfirmed ? 'Confirmed — click to undo' : 'Click when the church / place is confirmed. A check mark then shows on the TV Board.'} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${e.placeConfirmed ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-300 text-slate-500 hover:bg-slate-50'}`}>{e.placeConfirmed ? <><Check size={12} strokeWidth={3} /> Confirmed</> : 'Confirm place'}</button>
+              {(canEdit
+                ? <button type="button" onClick={() => confirmPlace.mutate(e)} title={e.placeConfirmed ? 'Confirmed — click to undo' : 'Click when this is confirmed (church, chapel or time). A check mark then shows on the TV Board.'} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${e.placeConfirmed ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-300 text-slate-500 hover:bg-slate-50'}`}>{e.placeConfirmed ? <><Check size={12} strokeWidth={3} /> Confirmed</> : 'Confirm place'}</button>
                 : e.placeConfirmed && <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><Check size={12} strokeWidth={3} /> Confirmed</span>)}
               <span className="text-xs text-slate-400">{e.participantIds.length ? e.participantIds.map((id) => names.get(id)).filter(Boolean).join(', ') : 'no attendant yet'}</span>
               {canEdit && (
