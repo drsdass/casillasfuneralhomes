@@ -154,7 +154,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
                 <td colSpan={11} className="px-3 pt-3 pb-2 border-b border-white/10">
                   <div className="mb-1.5 text-sm font-bold uppercase tracking-wider text-[#d9c78f]">Awaiting arrangements — nothing scheduled yet <span className="font-semibold text-slate-400">({awaiting.length})</span></div>
                   <div className="grid grid-cols-3 gap-x-8 gap-y-1.5">
-                    {awaiting.map((r) => <AwaitingChip key={r.id} r={r} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} />)}
+                    {awaiting.map((r) => <AwaitingChip key={r.id} r={r} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} selected={sel === r.id} onPick={() => pick(r.id)} openTo={backTo ? `/cases/${r.id}` : undefined} />)}
                   </div>
                 </td>
               </tr>
@@ -278,7 +278,7 @@ function BoardRow({ r, color, loc, now, waitingSince, selected, onPick, openTo }
 }
 
 /** One case with nothing scheduled yet: name, where, DISP, casket, any flowers/birds/escort, and its special requests — in a few short lines. */
-function AwaitingChip({ r, color, loc }: { r: BoardRowData; color: string; loc: string }) {
+function AwaitingChip({ r, color, loc, selected, onPick, openTo }: { r: BoardRowData; color: string; loc: string; selected?: boolean; onPick?: () => void; openTo?: string }) {
   const casket = (r.casketLines ? casketTypeFromLines(r.casketLines) : casketTypeFromLines(r.casket ? [r.casket] : [])) ?? ''
   const extras: [string, BoardExtra][] = [
     ['Flowers', extraState(r.boardFlowers, r.flowers, r.casketLines, FLOWERS_RE)],
@@ -286,9 +286,10 @@ function AwaitingChip({ r, color, loc }: { r: BoardRowData; color: string; loc: 
     ['Escort', extraState(r.boardEscort, r.escort, r.casketLines, ESCORT_RE)],
   ]
   return (
-    <div className="pl-3 leading-tight" style={{ boxShadow: `inset 4px 0 0 ${color}` }}>
+    <div onClick={onPick} title="Click to highlight" className={`cursor-pointer pl-3 leading-tight rounded-sm ${selected ? 'bg-yellow-300/30 [&_.text-slate-300]:!text-white' : ''}`} style={{ boxShadow: `inset 4px 0 0 ${color}` }}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-[1.7rem] font-bold whitespace-nowrap">{r.lastName}, {r.firstName}</span>
+        {selected && openTo && <Link to={openTo} onClick={(e) => e.stopPropagation()} className="no-print text-base font-semibold text-yellow-200 underline">Open case →</Link>}
         <span className="text-base font-semibold rounded px-1.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
         {r.boardDisp && <span className="text-[1.35rem] font-semibold text-slate-100">{r.boardDisp}</span>}
         {casket && <span className="text-[1.35rem] text-slate-300">{casket}{r.boardCasket === 'confirmed' && <Check size={16} strokeWidth={3} className="ml-1 inline text-emerald-400" aria-label="Casket confirmed" />}</span>}
