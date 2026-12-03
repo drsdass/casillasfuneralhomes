@@ -93,26 +93,26 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
 
   return (
     <div className="board-print print-target h-screen overflow-hidden bg-[#1f2a1c] text-white flex flex-col">
-      <div className="no-print flex items-center justify-between px-6 py-1.5 bg-black/20 gap-4">
+      <div className="no-print flex items-center justify-between px-4 py-0.5 bg-black/20 gap-3">
         {backTo ? (
           <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white"><ArrowLeft size={15} /> Back</Link>
-        ) : <div className="text-sm text-slate-300 w-24">{here}</div>}
+        ) : <div className="text-xs text-slate-300 w-20">{here}</div>}
         <div className="flex items-center gap-3">
-          <BrandLogo on="dark" className="h-6 w-auto" />
-          <span className="font-display text-base font-semibold tracking-wide">{getCompanyName()}</span>
+          <BrandLogo on="dark" className="h-4 w-auto" />
+          <span className="font-display text-xs font-semibold tracking-wide">{getCompanyName()}</span>
         </div>
         <div className="flex items-center gap-5">
           {backTo && (
             <button type="button" onClick={printBoard} className="inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-1 text-sm text-slate-100 hover:bg-white/10"><Printer size={15} /> Print</button>
           )}
-          <div className="flex items-center gap-3 text-sm">
+          <div className="flex items-center gap-3 text-xs">
             {used.map((l) => (
               <span key={l.id} className="inline-flex items-center gap-1.5 text-slate-200">
-                <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: colors.get(l.id) }} />{shortLocationName(l.name)}
+                <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: colors.get(l.id) }} />{shortLocationName(l.name)}
               </span>
             ))}
           </div>
-          <div className="text-sm text-slate-300 tabular-nums">{format(now, 'EEEE, MMMM d')} · {format(now, 'h:mm a')}</div>
+          <div className="text-xs text-slate-300 tabular-nums">{format(now, 'EEEE, MMMM d')} · {format(now, 'h:mm a')}</div>
         </div>
       </div>
 
@@ -133,7 +133,7 @@ export function BoardView({ data, backTo, safe = 2 }: { data: BoardData; backTo?
               <th className="py-1.5 px-3">Special Requests</th>
             </tr>
           </thead>
-          <tbody className="text-xl">
+          <tbody className="text-[1.7rem] leading-snug">
             {scheduled.map((r) => (
               <BoardRow key={r.id} r={r} now={now} color={colors.get(r.locationId) ?? '#94a3b8'} loc={locName(r.locationId)} />
             ))}
@@ -182,8 +182,8 @@ export default function TvBoard() {
 }
 
 function ExtraCell({ state }: { state: BoardExtra }) {
-  if (state === 'confirmed') return <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><Check size={16} /> Confirmed</span>
-  if (state === 'yes') return <span className="inline-flex items-center gap-1 font-semibold text-amber-300"><Clock size={15} /> Yes</span>
+  if (state === 'confirmed') return <span className="inline-flex items-center gap-1 font-semibold text-emerald-400"><Check size={20} /> Confirmed</span>
+  if (state === 'yes') return <span className="inline-flex items-center gap-1 font-semibold text-amber-300"><Clock size={19} /> Yes</span>
   return <span className="text-slate-500">No</span>
 }
 
@@ -193,14 +193,14 @@ function EventLine({ e, range, now }: { e: BoardEvent; range: boolean; now: Date
   return (
     <div className="whitespace-nowrap">
       <div className="flex items-center gap-2">
-        {phase === 'now' && <span className="board-pulse inline-block h-3 w-3 rounded-full bg-emerald-400" aria-hidden />}
-        {phase === 'today' && <span className="inline-block h-3 w-3 rounded-full bg-yellow-300" aria-hidden />}
-        {phase === 'done' && <Check size={14} className="text-slate-500" aria-hidden />}
+        {phase === 'now' && <span className="board-pulse inline-block h-4 w-4 rounded-full bg-emerald-400" aria-hidden />}
+        {phase === 'today' && <span className="inline-block h-4 w-4 rounded-full bg-yellow-300" aria-hidden />}
+        {phase === 'done' && <Check size={18} className="text-slate-500" aria-hidden />}
         <span className={phase === 'done' ? 'text-slate-400' : ''}>{boardDay(e.start)} · {range ? boardRange(e.start, e.end) : boardClock(e.start)}</span>
-        {phase === 'now' && <span className="rounded bg-emerald-400/20 px-1.5 text-[11px] font-bold tracking-wider text-emerald-300">NOW</span>}
-        {phase === 'today' && <span className="rounded bg-yellow-300/20 px-1.5 text-[11px] font-bold tracking-wider text-yellow-200">TODAY</span>}
-        {sub && <span className="text-base text-slate-400">· {sub}</span>}
-        {sub && e.confirmed && <Check size={18} strokeWidth={3} className="text-emerald-400" aria-label="Confirmed" />}
+        {phase === 'now' && <span className="rounded bg-emerald-400/20 px-1.5 text-sm font-bold tracking-wider text-emerald-300">NOW</span>}
+        {phase === 'today' && <span className="rounded bg-yellow-300/20 px-1.5 text-sm font-bold tracking-wider text-yellow-200">TODAY</span>}
+        {sub && <span className="text-[1.35rem] text-slate-400">· {sub}</span>}
+        {sub && e.confirmed && <Check size={22} strokeWidth={3} className="text-emerald-400" aria-label="Confirmed" />}
       </div>
     </div>
   )
@@ -229,29 +229,29 @@ function BoardRow({ r, color, loc, now, waitingSince }: { r: BoardRowData; color
         return (
           <tr key={i} className={`${tint} ${dim} hover:bg-white/5 [&>td]:!py-1`}>
             {i === 0 && (
-              <td rowSpan={n} className="py-3 px-3 pl-5 font-semibold whitespace-nowrap align-top" style={{ boxShadow: `inset 6px 0 0 ${color}`, ...line }}>
+              <td rowSpan={n} className="py-3 px-2 pl-5 font-semibold whitespace-nowrap align-top" style={{ boxShadow: `inset 6px 0 0 ${color}`, ...line }}>
                 <span className="inline-block h-2.5 w-2.5 rounded-full mr-2 align-middle" style={{ backgroundColor: r.color }} />
-                <span className="text-2xl font-bold align-middle leading-tight">{r.lastName}, {r.firstName}</span>
-                <span className="ml-3 align-middle inline-block text-sm font-semibold rounded px-1.5 py-0.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
+                <span className="text-[2rem] font-bold align-middle leading-tight">{r.lastName}, {r.firstName}</span>
+                <span className="ml-3 align-middle inline-block text-lg font-semibold rounded px-1.5 py-0.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
                 {waitingSince && (
-                  <div className="mt-1 text-xs font-semibold text-amber-300">
+                  <div className="mt-1 text-base font-semibold text-amber-300">
                     <span className="rounded bg-amber-300/20 px-1.5 py-0.5">Waiting: {wait}</span>
                     <span className="ml-2 font-normal text-amber-200/70">service done {boardDay(waitingSince)}</span>
                   </div>
                 )}
               </td>
             )}
-            <td className="py-3 px-3 text-slate-200 align-top" style={last ? line : undefined}>{v ? <EventLine e={v} range now={now} /> : i === 0 ? '—' : ''}</td>
-            <td className="py-3 px-3 text-slate-200 text-base align-top" style={last ? line : undefined}>{v || i === 0 ? <Staff e={v} /> : null}</td>
-            <td className="py-3 px-3 text-slate-200 align-top" style={last ? line : undefined}>{sv ? <EventLine e={sv} range={false} now={now} /> : i === 0 ? '—' : ''}</td>
-            <td className="py-3 px-3 text-slate-200 text-base align-top" style={last ? line : undefined}>{sv || i === 0 ? <Staff e={sv} /> : null}</td>
+            <td className="py-3 px-2 text-slate-200 align-top" style={last ? line : undefined}>{v ? <EventLine e={v} range now={now} /> : i === 0 ? '—' : ''}</td>
+            <td className="py-3 px-2 text-slate-200 text-[1.35rem] align-top" style={last ? line : undefined}>{v || i === 0 ? <Staff e={v} /> : null}</td>
+            <td className="py-3 px-2 text-slate-200 align-top" style={last ? line : undefined}>{sv ? <EventLine e={sv} range={false} now={now} /> : i === 0 ? '—' : ''}</td>
+            <td className="py-3 px-2 text-slate-200 text-[1.35rem] align-top" style={last ? line : undefined}>{sv || i === 0 ? <Staff e={sv} /> : null}</td>
             {i === 0 && (<>
-              <td rowSpan={n} className="py-3 px-3 text-slate-100 font-semibold whitespace-nowrap align-top" style={line}>{r.boardDisp || <span className="text-slate-500 font-normal">—</span>}</td>
-              <td rowSpan={n} className="py-3 px-3 align-top" style={line}><ExtraCell state={extraState(r.boardFlowers, r.flowers, r.casketLines, FLOWERS_RE)} /></td>
-              <td rowSpan={n} className="py-3 px-3 align-top" style={line}><ExtraCell state={extraState(r.boardBirds, r.birds, r.casketLines, BIRDS_RE)} /></td>
-              <td rowSpan={n} className="py-3 px-3 align-top" style={line}><ExtraCell state={extraState(r.boardEscort, r.escort, r.casketLines, ESCORT_RE)} /></td>
-              <td rowSpan={n} className="py-3 px-3 text-slate-200 align-top" style={line}>{(r.casketLines ? casketTypeFromLines(r.casketLines) : casketTypeFromLines(r.casket ? [r.casket] : [])) ?? '—'}{r.boardCasket === 'confirmed' && <Check size={20} strokeWidth={3} className="ml-1.5 inline text-emerald-400" aria-label="Casket confirmed" />}</td>
-              <td rowSpan={n} className="py-3 px-3 text-slate-300 text-base min-w-[220px] break-words [overflow-wrap:anywhere] align-top" style={line}>
+              <td rowSpan={n} className="py-3 px-2 text-slate-100 font-semibold whitespace-nowrap align-top" style={line}>{r.boardDisp || <span className="text-slate-500 font-normal">—</span>}</td>
+              <td rowSpan={n} className="py-3 px-2 align-top" style={line}><ExtraCell state={extraState(r.boardFlowers, r.flowers, r.casketLines, FLOWERS_RE)} /></td>
+              <td rowSpan={n} className="py-3 px-2 align-top" style={line}><ExtraCell state={extraState(r.boardBirds, r.birds, r.casketLines, BIRDS_RE)} /></td>
+              <td rowSpan={n} className="py-3 px-2 align-top" style={line}><ExtraCell state={extraState(r.boardEscort, r.escort, r.casketLines, ESCORT_RE)} /></td>
+              <td rowSpan={n} className="py-3 px-2 text-slate-200 align-top" style={line}>{(r.casketLines ? casketTypeFromLines(r.casketLines) : casketTypeFromLines(r.casket ? [r.casket] : [])) ?? '—'}{r.boardCasket === 'confirmed' && <Check size={26} strokeWidth={3} className="ml-1.5 inline text-emerald-400" aria-label="Casket confirmed" />}</td>
+              <td rowSpan={n} className="py-3 px-2 text-slate-300 text-[1.35rem] min-w-[220px] break-words [overflow-wrap:anywhere] align-top" style={line}>
                 {specialNotes.length > 0
                   ? <ul className="space-y-1">{specialNotes.map((x, k) => <li key={k} className="leading-snug">{specialNotes.length > 1 ? '• ' : ''}{x}</li>)}</ul>
                   : <span className="text-slate-500">—</span>}
@@ -275,15 +275,15 @@ function AwaitingChip({ r, color, loc }: { r: BoardRowData; color: string; loc: 
   return (
     <div className="pl-3 leading-tight" style={{ boxShadow: `inset 4px 0 0 ${color}` }}>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="text-xl font-bold whitespace-nowrap">{r.lastName}, {r.firstName}</span>
-        <span className="text-xs font-semibold rounded px-1.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
-        {r.boardDisp && <span className="text-base font-semibold text-slate-100">{r.boardDisp}</span>}
-        {casket && <span className="text-base text-slate-300">{casket}{r.boardCasket === 'confirmed' && <Check size={16} strokeWidth={3} className="ml-1 inline text-emerald-400" aria-label="Casket confirmed" />}</span>}
+        <span className="text-[1.7rem] font-bold whitespace-nowrap">{r.lastName}, {r.firstName}</span>
+        <span className="text-base font-semibold rounded px-1.5" style={{ color, border: `1px solid ${color}` }}>{loc}</span>
+        {r.boardDisp && <span className="text-[1.35rem] font-semibold text-slate-100">{r.boardDisp}</span>}
+        {casket && <span className="text-[1.35rem] text-slate-300">{casket}{r.boardCasket === 'confirmed' && <Check size={16} strokeWidth={3} className="ml-1 inline text-emerald-400" aria-label="Casket confirmed" />}</span>}
         {extras.filter(([, s]) => s !== 'no').map(([label, s]) => (
-          <span key={label} className={`text-sm font-semibold ${s === 'confirmed' ? 'text-emerald-400' : 'text-amber-300'}`}>{label}{s === 'confirmed' ? ' ✓' : ''}</span>
+          <span key={label} className={`text-lg font-semibold ${s === 'confirmed' ? 'text-emerald-400' : 'text-amber-300'}`}>{label}{s === 'confirmed' ? ' ✓' : ''}</span>
         ))}
       </div>
-      {r.specials.length > 0 && <div className="text-base text-slate-300 break-words [overflow-wrap:anywhere]">{r.specials.join(' · ')}</div>}
+      {r.specials.length > 0 && <div className="text-[1.35rem] text-slate-300 break-words [overflow-wrap:anywhere]">{r.specials.join(' · ')}</div>}
     </div>
   )
 }
