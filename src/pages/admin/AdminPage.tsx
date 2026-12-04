@@ -335,7 +335,7 @@ export default function AdminPage() {
                             <div>
                               <div className="text-xs font-semibold text-slate-700 mb-2">Feature Access</div>
                               <div className="space-y-1.5">
-                                {TOGGLEABLE_FEATURES.filter((f) => !(s.role === 'staff_member' && f.key === 'admin')).map((f) => {
+                                {TOGGLEABLE_FEATURES.filter((f) => s.role === 'staff_member' ? f.key !== 'admin' : f.key !== 'invoices').map((f) => {
                                   const disabled = !featureTicked(s, f.key)
                                   return (
                                     <label key={f.key} className="flex items-center gap-2 text-sm cursor-pointer">

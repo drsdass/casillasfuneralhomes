@@ -33,6 +33,12 @@ export function isRestrictedToInvoices(role: UserRole): boolean {
 export const STAFF_DEFAULT_KEYS = ['custody', 'driver', 'board']
 export const STAFF_GRANTABLE = (): string[] => TOGGLEABLE_FEATURES.filter((f) => f.key !== 'admin').map((f) => f.key)
 
+/** Invoices is on for a Staff Member unless the super admin has made a choice ('allow:set') and left it unticked. */
+export function staffHasInvoices(disabled: string[] | undefined): boolean {
+  const d = disabled ?? []
+  return !d.includes('allow:set') || d.includes('allow:invoices')
+}
+
 export function staffGrantedKeys(disabled: string[] | undefined): string[] {
   const d = disabled ?? []
   if (!d.includes('allow:set')) return STAFF_DEFAULT_KEYS
@@ -41,14 +47,16 @@ export function staffGrantedKeys(disabled: string[] | undefined): string[] {
 
 /** Is this feature ticked for this person (works for every role)? */
 export function featureTicked(user: Pick<StaffMember, 'role' | 'disabledFeatures'>, key: string): boolean {
-  if (isRestrictedToInvoices(user.role)) return staffGrantedKeys(user.disabledFeatures).includes(key)
+  if (isRestrictedToInvoices(user.role)) {
+    return key === 'invoices' ? staffHasInvoices(user.disabledFeatures) : staffGrantedKeys(user.disabledFeatures).includes(key)
+  }
   return !(user.disabledFeatures ?? []).includes(key)
 }
 
 /** The new `disabled_features` list after the super admin ticks/unticks one feature for this person. */
 export function toggleFeatureList(user: Pick<StaffMember, 'role' | 'disabledFeatures'>, key: string): string[] {
   if (isRestrictedToInvoices(user.role)) {
-    const granted = staffGrantedKeys(user.disabledFeatures)
+    const granted = Array.from(new Set([...staffGrantedKeys(user.disabledFeatures), ...(staffHasInvoices(user.disabledFeatures) ? ['invoices'] : [])]))
     const next = granted.includes(key) ? granted.filter((k) => k !== key) : [...granted, key]
     return ['allow:set', ...next.map((k) => `allow:${k}`)]
   }
@@ -66,7 +74,7 @@ const PATH_KEYS: [string, string][] = [
 /** May this person open this page? Only Staff Members are limited (others see everything their role allows). */
 export function canOpenPath(user: Pick<StaffMember, 'role' | 'disabledFeatures'>, path: string): boolean {
   if (!isRestrictedToInvoices(user.role)) return true
-  if (path === '/invoices' || path.startsWith('/invoices/')) return true
+  if (path === '/invoices' || path.startsWith('/invoices/')) return staffHasInvoices(user.disabledFeatures)
   const hit = PATH_KEYS.find(([p]) => path === p || path.startsWith(p + '/'))
   return !!hit && staffGrantedKeys(user.disabledFeatures).includes(hit[1])
 }
@@ -101,6 +109,15 @@ export function landingRouteFor(role: UserRole): string {
   return isRestrictedToInvoices(role) ? '/invoices' : '/'
 }
 
+/** Where to send a signed-in person whose current page isn't allowed: Invoices, or the first screen they were given. */
+export function landingRouteForUser(user: Pick<StaffMember, 'role' | 'disabledFeatures'>): string {
+  if (!isRestrictedToInvoices(user.role)) return '/'
+  if (staffHasInvoices(user.disabledFeatures)) return '/invoices'
+  const first = visibleNavKeys(user)[0]
+  const hit = PATH_KEYS.find(([, k]) => k === first)
+  return hit ? hit[0] : '/invoices'
+}
+
 /** Every nav key a role could see by default, before per-user overrides. */
 function roleDefaultNavKeys(role: UserRole): string[] {
   if (isRestrictedToInvoices(role)) return ['invoices']
@@ -121,7 +138,7 @@ function roleDefaultNavKeys(role: UserRole): string[] {
 export function visibleNavKeys(user: Pick<StaffMember, 'role' | 'disabledFeatures'>): string[] {
   if (isRestrictedToInvoices(user.role)) {
     const granted = staffGrantedKeys(user.disabledFeatures)
-    return ['invoices', ...granted.filter((k) => STAFF_GRANTABLE().includes(k))]
+    return [...(staffHasInvoices(user.disabledFeatures) ? ['invoices'] : []), ...granted.filter((k) => k !== 'invoices' && STAFF_GRANTABLE().includes(k))]
   }
   const defaults = roleDefaultNavKeys(user.role)
   const disabled = new Set(user.disabledFeatures ?? [])
@@ -146,6 +163,7 @@ export const TOGGLEABLE_FEATURES: { key: string; label: string }[] = [
   { key: 'site-events', label: 'Website events' },
   { key: 'board', label: 'TV Board' },
   { key: 'board-cases', label: 'Open cases from the TV Board' },
+  { key: 'invoices', label: 'Invoices (Staff Members only)' },
   { key: 'admin', label: 'Admin' },
 ]
 

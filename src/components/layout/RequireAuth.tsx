@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSession } from '@/context/SessionContext'
-import { canOpenPath } from '@/lib/permissions'
+import { canOpenPath, landingRouteForUser } from '@/lib/permissions'
 
 export default function RequireAuth() {
   const { currentUser, loading } = useSession()
@@ -20,7 +20,7 @@ export default function RequireAuth() {
   // staff_member (lowest tier) is confined to Invoices plus the screens the super admin
   // ticked for that person. Any other route bounces back to Invoices.
   if (!canOpenPath(currentUser, location.pathname)) {
-    return <Navigate to="/invoices" replace />
+    return <Navigate to={landingRouteForUser(currentUser)} replace />
   }
 
   return <Outlet />
