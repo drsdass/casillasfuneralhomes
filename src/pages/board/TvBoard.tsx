@@ -191,7 +191,7 @@ export function BoardView({ data, backTo, safe = 2, canOpen = true }: { data: Bo
 /** The logged-in /board page. Refreshes by itself every 20 seconds. */
 export default function TvBoard() {
   const { currentUser } = useSession()
-  const { data } = useQuery({ queryKey: ['board-data'], queryFn: loadBoardData, refetchInterval: 20_000 })
+  const { data } = useQuery({ queryKey: ['board-data'], queryFn: loadBoardData, refetchInterval: 60_000, refetchIntervalInBackground: false, staleTime: 30_000 })
   if (!currentUser || !data) return null
   return <BoardView data={data} backTo="/" canOpen={featureTicked(currentUser, 'board-cases')} />
 }

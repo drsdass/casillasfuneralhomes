@@ -801,6 +801,15 @@ export const api = {
     return (data ?? []).map(rowToNote)
   },
 
+  /** Special-request notes for many cases in ONE request (the Board used to ask once per case). */
+  async getSpecialNotesForCases(caseIds: string[]): Promise<CaseNote[]> {
+    if (!caseIds.length) return []
+    if (USE_MOCK) return (await Promise.all(caseIds.map((id) => delay(mockStore.getCaseNotes(id))))).flat().filter((n) => n.isSpecialRequest)
+    const { data, error } = await supabase!.from('case_notes').select('*').in('case_id', caseIds).eq('is_special_request', true)
+    if (error) throw error
+    return (data ?? []).map(rowToNote)
+  },
+
   async addNote(caseId: string, author: StaffMember, body: string, isSpecialRequest = false): Promise<CaseNote> {
     if (USE_MOCK) return delay(mockStore.addNote(caseId, author, body, isSpecialRequest))
     const { data, error } = await supabase!
@@ -1357,6 +1366,15 @@ export const api = {
   async getOrders(caseId: string): Promise<ServiceOrder[]> {
     if (USE_MOCK) return delay(mockStore.getOrders(caseId))
     const { data, error } = await supabase!.from('service_orders').select('*').eq('case_id', caseId)
+    if (error) throw error
+    return (data ?? []).map(rowToServiceOrder)
+  },
+
+  /** Service orders for many cases in ONE request. */
+  async getOrdersForCases(caseIds: string[]): Promise<ServiceOrder[]> {
+    if (!caseIds.length) return []
+    if (USE_MOCK) return (await Promise.all(caseIds.map((id) => delay(mockStore.getOrders(id))))).flat()
+    const { data, error } = await supabase!.from('service_orders').select('*').in('case_id', caseIds)
     if (error) throw error
     return (data ?? []).map(rowToServiceOrder)
   },

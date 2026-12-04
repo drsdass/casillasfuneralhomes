@@ -24,8 +24,11 @@ export async function loadBoardData(): Promise<BoardData> {
   const [cases, events, contracts, staff, locations] = await Promise.all([api.getCases(), api.getCalendarEvents(), api.getContracts(), api.getStaff(), api.getLocations()])
   const active = cases.filter((c) => !isCaseDone(c) && !isPreNeed(c)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const names = new Map(staff.map((s) => [s.id, s.name]))
-  const rows: BoardRowData[] = await Promise.all(active.map(async (c) => {
-    const [orders, notes] = await Promise.all([api.getOrders(c.id), api.getCaseNotes(c.id)])
+  // Two requests for ALL cases (not two per case) so an open Board can't flood the database.
+  const [allOrders, allNotes] = await Promise.all([api.getOrdersForCases(active.map((c) => c.id)), api.getSpecialNotesForCases(active.map((c) => c.id))])
+  const rows: BoardRowData[] = active.map((c) => {
+    const orders = allOrders.filter((o) => o.caseId === c.id)
+    const notes = allNotes.filter((n) => n.caseId === c.id)
     // Burial / committal times sit in the Service column with the other services.
     const evs = (type: string): BoardEvent[] => events.filter((x) => x.caseId === c.id && (x.type === type || (type === 'service' && x.type === 'burial'))).sort((a, b) => a.start.localeCompare(b.start))
       .map((e) => ({ start: e.start, end: e.end, label: e.label, place: e.location, confirmed: e.placeConfirmed, staff: e.participantIds.map((id) => names.get(id)).filter(Boolean) as string[] }))
@@ -38,7 +41,7 @@ export async function loadBoardData(): Promise<BoardData> {
       flowers: st(/flower/i), birds: st(/dove|bird/i), escort: st(/escort|carriage/i), casketLines,
       specials: notes.filter((n) => n.isSpecialRequest).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((n) => n.body),
     }
-  }))
+  })
   return { locations: locations.filter((l) => l.active).map((l) => ({ id: l.id, name: l.name })), rows }
 }
 
