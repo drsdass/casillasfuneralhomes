@@ -69,12 +69,16 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get('Authorization') ?? '').replace('Bearer ', '')
     const { data: { user } } = await db.auth.getUser(jwt)
     if (!user) return json({ error: 'Not signed in.' }, 401)
-    const { data: me } = await db.from('staff_members').select('id, name, role, org_id').eq('id', user.id).maybeSingle()
+    const { data: me } = await db.from('staff_members').select('id, name, role, org_id, sonos_scope').eq('id', user.id).maybeSingle()
     if (!me) return json({ error: 'No staff profile.' }, 403)
     const orgId = me.org_id as string
     const isAdmin = me.role === 'super_admin' || me.role === 'admin'
     const b = await req.json().catch(() => ({}))
     const action = String(b.action ?? '')
+
+    // A login limited to the other locations (e.g. the Cathedral City tablet) can't use this shared Spotify account:
+    // it sees every room, including the main location's. Those logins play through their own Sonos rooms instead.
+    if ((me as any).sonos_scope === 'secondary') return json({ error: 'Spotify is not available on this login — use the Sonos rooms and Favorites at this location.' })
 
     if (action === 'connectUrl') {
       if (!isAdmin) return json({ error: 'Only an Admin can connect Spotify.' }, 403)

@@ -72,7 +72,8 @@ const PATH_KEYS: [string, string][] = [
 ]
 
 /** May this person open this page? Only Staff Members are limited (others see everything their role allows). */
-export function canOpenPath(user: Pick<StaffMember, 'role' | 'disabledFeatures'>, path: string): boolean {
+export function canOpenPath(user: Pick<StaffMember, 'role' | 'disabledFeatures' | 'sonosScope'>, path: string): boolean {
+  if (user.sonosScope === 'secondary' && (path === '/chapel-tv' || path.startsWith('/chapel-tv/'))) return false
   if (!isRestrictedToInvoices(user.role)) return true
   if (path === '/invoices' || path.startsWith('/invoices/')) return staffHasInvoices(user.disabledFeatures)
   const hit = PATH_KEYS.find(([p]) => path === p || path.startsWith(p + '/'))

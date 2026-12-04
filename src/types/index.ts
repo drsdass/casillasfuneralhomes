@@ -66,6 +66,8 @@ export interface StaffMember {
   // blocked from, even if their role would normally grant access. Empty/
   // absent means "use the role default" (see lib/permissions.ts).
   disabledFeatures?: string[]
+  /** 'secondary' = limited to the other locations' speakers (e.g. the Cathedral City tablet); never the main Coachella system or Chapel TV. */
+  sonosScope?: string | null
   // MOCK-ONLY plaintext password for the local demo login. This is NOT how
   // production auth should work — replace with Supabase Auth (or similar)
   // before this ever touches real data. See README "Auth" section.

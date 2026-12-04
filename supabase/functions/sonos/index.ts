@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get('Authorization') ?? '').replace('Bearer ', '')
     const { data: { user } } = await db.auth.getUser(jwt)
     if (!user) return json({ error: 'Not signed in.' }, 401)
-    const { data: me } = await db.from('staff_members').select('id, name, role, org_id').eq('id', user.id).maybeSingle()
+    const { data: me } = await db.from('staff_members').select('id, name, role, org_id, sonos_scope').eq('id', user.id).maybeSingle()
     if (!me) return json({ error: 'No staff profile.' }, 403)
     const orgId = me.org_id as string
     const isAdmin = me.role === 'super_admin' || me.role === 'admin'
@@ -105,6 +105,9 @@ Deno.serve(async (req) => {
     const t = tk.token
     const locked = tk.locked
     const canLock = isAdmin || me.role === 'manager'
+    // A login limited to the other locations (e.g. the Cathedral City tablet) never sees or touches the main (Coachella) system.
+    const secondaryOnly = (me as any).sonos_scope === 'secondary'
+    const OUT = 'That room is not at this location.'
 
     // A locked room can't be paused, skipped, re-volumed, given other music or pulled into a group by anyone but through Lock / Unlock.
     const LOCKED = 'That room is locked. A manager can unlock it on the Music page.'
@@ -114,18 +117,26 @@ Deno.serve(async (req) => {
       const list: any[] = hs.households?.length ? hs.households : [{ id: hh }]
       const out: { id: string; name?: string; groups: any[]; players: any[] }[] = []
       for (const h of list) {
+        if (secondaryOnly && h.id === hh) continue
         try { const g = await sonos(t, 'GET', `/households/${h.id}/groups`); out.push({ id: h.id, name: h.name, groups: g.groups ?? [], players: g.players ?? [] }) } catch { /* offline system */ }
       }
       return out
     }
     const guardGroup = async (groupId: string) => {
-      if (!locked.length) return
+      if (!locked.length && !secondaryOnly) return
       for (const sy of await systems()) {
         const grp = sy.groups.find((x: any) => x.id === groupId)
         if (grp) { if ((grp.playerIds ?? []).some((id: string) => locked.includes(id))) throw new Fail(403, LOCKED); return }
       }
+      if (secondaryOnly) throw new Fail(403, OUT)
     }
-    const guardPlayers = (ids: string[]) => { if (ids.some((id) => locked.includes(id))) throw new Fail(403, LOCKED) }
+    const guardPlayers = async (ids: string[]) => {
+      if (ids.some((id) => locked.includes(id))) throw new Fail(403, LOCKED)
+      if (secondaryOnly) {
+        const mine = new Set((await systems()).flatMap((sy) => sy.players.map((p: any) => p.id)))
+        if (!ids.length || ids.some((id) => !mine.has(id))) throw new Fail(403, OUT)
+      }
+    }
 
     switch (action) {
       case 'lock': {
@@ -180,7 +191,7 @@ Deno.serve(async (req) => {
       case 'favorites': {
         // Ask every Sonos system on this account (not just the first), and say what came back so an empty list can be explained.
         const hs = await sonos(t, 'GET', '/households')
-        const list: any[] = hs.households ?? [{ id: hh }]
+        const list: any[] = (hs.households ?? [{ id: hh }]).filter((h: any) => !(secondaryOnly && h.id === hh))
         const out: any[] = []; const seen = new Set<string>(); const notes: string[] = []
         for (const h of list) {
           try {
@@ -205,8 +216,8 @@ Deno.serve(async (req) => {
       case 'previous': await guardGroup(b.groupId); await sonos(t, 'POST', `/groups/${b.groupId}/playback/skipToPreviousTrack`); return json({ ok: true })
       case 'groupVolume': await guardGroup(b.groupId); await sonos(t, 'POST', `/groups/${b.groupId}/groupVolume`, { volume: Math.max(0, Math.min(100, Math.round(b.volume))) }); return json({ ok: true })
       // Mute / unmute ONE speaker without touching what is playing (used by "Start service" for the Chapel).
-      case 'mute': guardPlayers([String(b.playerId)]); await sonos(t, 'POST', `/players/${b.playerId}/playerVolume/mute`, { muted: !!b.muted }); return json({ ok: true })
-      case 'playerVolume': guardPlayers([String(b.playerId)]); await sonos(t, 'POST', `/players/${b.playerId}/playerVolume`, { volume: Math.max(0, Math.min(100, Math.round(b.volume))) }); return json({ ok: true })
+      case 'mute': await guardPlayers([String(b.playerId)]); await sonos(t, 'POST', `/players/${b.playerId}/playerVolume/mute`, { muted: !!b.muted }); return json({ ok: true })
+      case 'playerVolume': await guardPlayers([String(b.playerId)]); await sonos(t, 'POST', `/players/${b.playerId}/playerVolume`, { volume: Math.max(0, Math.min(100, Math.round(b.volume))) }); return json({ ok: true })
       case 'loadFavorite': {
         await guardGroup(b.groupId)
         const fid = String(b.favoriteId)
@@ -218,13 +229,13 @@ Deno.serve(async (req) => {
       case 'setGroup': {
         const ids: string[] = b.playerIds ?? []
         if (!ids.length) throw new Fail(400, 'No speakers chosen.')
-        guardPlayers(ids); await guardGroup(b.groupId)
+        await guardPlayers(ids); await guardGroup(b.groupId)
         await sonos(t, 'POST', `/groups/${b.groupId}/groups/setGroupMembers`, { playerIds: ids })
         return json({ ok: true })
       }
       // Take one speaker out of its group so it plays on its own.
       case 'createGroup': {
-        guardPlayers(b.playerIds ?? [])
+        await guardPlayers(b.playerIds ?? [])
         const owner = (await systems()).find((sy) => sy.players.some((p: any) => (b.playerIds ?? []).includes(p.id)))
         await sonos(t, 'POST', `/households/${owner?.id ?? hh}/groups/createGroup`, { playerIds: b.playerIds ?? [] })
         return json({ ok: true })

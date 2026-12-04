@@ -30,3 +30,6 @@ alter table sonos_oauth_states enable row level security;
 alter table sonos_links add column if not exists household_names jsonb not null default '{}'::jsonb;
 
 notify pgrst, 'reload schema';
+
+-- A login limited to the other locations' speakers (never the main/Coachella system, Spotify or Chapel TV).
+alter table staff_members add column if not exists sonos_scope text;

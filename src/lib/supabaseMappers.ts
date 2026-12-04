@@ -157,6 +157,7 @@ export function rowToStaff(row: any): StaffMember {
     avatarColor: row.avatar_color ?? undefined,
     active: row.active,
     disabledFeatures: row.disabled_features ?? [],
+    sonosScope: row.sonos_scope ?? null,
     allCompanies: row.all_companies ?? false,
   }
 }
