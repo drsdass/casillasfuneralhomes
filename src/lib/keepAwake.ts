@@ -18,7 +18,8 @@ export function useKeepAwake(): void {
 
     const v = document.createElement('video')
     v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '')
-    v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;bottom:0;right:0'
+    // Big enough (and not fully transparent) that the TV's browser counts it as real video playing; still invisible to people.
+    v.style.cssText = 'position:fixed;width:320px;height:180px;opacity:0.03;pointer-events:none;bottom:0;right:0;z-index:-1'
     const src = document.createElement('source'); src.src = WEBM; src.type = 'video/webm'
     const src2 = document.createElement('source'); src2.src = MP4; src2.type = 'video/mp4'
     v.append(src, src2)
