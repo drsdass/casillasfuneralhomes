@@ -45,7 +45,8 @@ export default function MusicPage() {
 
   const { data: st, isLoading, error } = useQuery({ queryKey: ['sonos-state'], queryFn: sonos.state, refetchInterval: 4000, retry: 1 })
   const { data: favData, isLoading: favsLoading, error: favErr, refetch: refetchFavs, isFetching: favsFetching } = useQuery({ queryKey: ['sonos-favorites'], queryFn: sonos.favorites, enabled: !!picking, staleTime: 0, refetchOnMount: 'always', retry: 0 })
-  const favs = favData?.favorites ?? []
+  // Favorites belong to one location's Sonos system; only offer the ones that system can play.
+  const favs = (favData?.favorites ?? []).filter((f) => !f.household || !picking?.household || f.household === picking.household)
   const refresh = () => qc.invalidateQueries({ queryKey: ['sonos-state'] })
   const run = useMutation({ mutationFn: (f: () => Promise<unknown>) => f(), onSuccess: () => { setErr(''); setTimeout(refresh, 400) }, onError: (e) => setErr(msg(e)) })
   const act = (f: () => Promise<unknown>) => run.mutate(f)
@@ -55,6 +56,8 @@ export default function MusicPage() {
   const players = st?.players ?? []
   const groups = st?.groups ?? []
   const nameOf = (id: string) => players.find((p) => p.id === id)?.name ?? ''
+  const hhs = st?.households ?? []
+  const multi = hhs.length > 1
   const lockedIds = st?.locked ?? []
   const isLocked = (g: SonosGroup) => g.playerIds.some((id) => lockedIds.includes(id))
   const free = groups.filter((g) => !isLocked(g))
@@ -123,15 +126,18 @@ export default function MusicPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Rooms</span>
-            <button type="button" disabled={free.length <= 1} onClick={() => { const lead = free.find(isPlaying) ?? free[0]; act(() => sonos.setGroup(lead.id, players.filter((p) => !lockedIds.includes(p.id)).map((p) => p.id))) }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Link2 size={15} /> Play in all rooms together{lockedIds.length ? ' (except locked)' : ''}</button>
+            <button type="button" disabled={!(hhs.length ? hhs : [{ id: undefined as string | undefined }]).some((h) => free.filter((g) => g.household === h.id).length > 1)} onClick={() => act(async () => { for (const h of (hhs.length ? hhs : [{ id: undefined as string | undefined }])) { const fg = free.filter((g) => g.household === h.id); if (fg.length <= 1) continue; const lead = fg.find(isPlaying) ?? fg[0]; await sonos.setGroup(lead.id, players.filter((p) => p.household === h.id && !lockedIds.includes(p.id)).map((p) => p.id)) } })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Link2 size={15} /> Play in all rooms together{multi ? ' (at each location)' : ''}{lockedIds.length ? ' (except locked)' : ''}</button>
             <button type="button" disabled={free.every((g) => g.playerIds.length <= 1)} onClick={() => act(async () => { for (const g of free) for (const id of g.playerIds.slice(1)) await sonos.separate(id) })}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"><Unlink size={15} /> Separate rooms</button>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {groups.map((g) => (
-              <RoomCard key={g.id} g={g} players={players} nameOf={nameOf} locked={isLocked(g)} lockedIds={lockedIds} canLock={!!st?.canLock}
+          {(multi ? hhs : [{ id: undefined as string | undefined, name: '' }]).map((h) => (
+            <div key={h.id ?? 'all'} className="space-y-3">
+              {multi && <LocationHeader id={h.id!} name={h.name} isAdmin={isAdmin} onSaved={refresh} />}
+              <div className="grid gap-4 md:grid-cols-2">
+                {groups.filter((g) => !multi || g.household === h.id).map((g) => (
+              <RoomCard key={g.id} g={g} players={multi ? players.filter((p) => p.household === g.household) : players} nameOf={nameOf} locked={isLocked(g)} lockedIds={lockedIds} canLock={!!st?.canLock}
                 onLock={(on) => act(() => sonos.lock(g.playerIds[0], on))}
                 onPlayPause={() => act(() => (isPlaying(g) ? sonos.pause(g.id) : sonos.play(g.id)))}
                 onNext={() => act(() => sonos.next(g.id))} onPrev={() => act(() => sonos.previous(g.id))}
@@ -142,7 +148,9 @@ export default function MusicPage() {
                   ? (g.playerIds.length > 1 ? act(() => sonos.separate(p.id)) : undefined)
                   : act(() => sonos.setGroup(g.id, [...g.playerIds, p.id]))} />
             ))}
-          </div>
+              </div>
+            </div>
+          ))}
 
           <SpotifyPanel isAdmin={isAdmin} roomNames={players.map((p) => p.name)} groupNames={groups.map((g) => g.name)} />
 
@@ -178,6 +186,27 @@ export default function MusicPage() {
             </div>
           </div>
         </div>
+      )}
+    </div>
+  )
+}
+
+function LocationHeader({ id, name, isAdmin, onSaved }: { id: string; name: string; isAdmin: boolean; onSaved: () => void }) {
+  const [edit, setEdit] = useState(false)
+  const [v, setV] = useState(name)
+  const save = async () => { await sonos.nameHousehold(id, v); setEdit(false); onSaved() }
+  return (
+    <div className="flex items-center gap-2 border-b border-slate-200 pb-1">
+      {edit ? (
+        <>
+          <input autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder="e.g. Cathedral City" className="rounded-md border border-slate-300 px-2 py-1 text-base" />
+          <button type="button" onClick={save} className="rounded-md bg-[#3b4a35] px-3 py-1 text-sm font-semibold text-white">Save</button>
+        </>
+      ) : (
+        <>
+          <h2 className="text-base font-semibold text-slate-900">{name || 'Unnamed location'}</h2>
+          {isAdmin && <button type="button" onClick={() => { setV(name); setEdit(true) }} className="text-xs text-slate-500 underline">{name ? 'rename' : 'name this location'}</button>}
+        </>
       )}
     </div>
   )

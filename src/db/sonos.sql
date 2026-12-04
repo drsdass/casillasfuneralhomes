@@ -26,4 +26,7 @@ create table if not exists sonos_oauth_states (
 );
 alter table sonos_oauth_states enable row level security;
 
+-- Friendly names for each Sonos system (location), e.g. Cathedral City.
+alter table sonos_links add column if not exists household_names jsonb not null default '{}'::jsonb;
+
 notify pgrst, 'reload schema';

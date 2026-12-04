@@ -1,10 +1,11 @@
 import { USE_MOCK, supabase } from './supabase'
 
-export interface SonosPlayer { id: string; name: string; volume: number | null; muted?: boolean }
+export interface SonosPlayer { id: string; name: string; household?: string; volume: number | null; muted?: boolean }
 export interface SonosTrack { name?: string; artist?: string; album?: string; image?: string }
-export interface SonosGroup { id: string; name: string; playbackState: string; playerIds: string[]; volume: number | null; muted: boolean; track: SonosTrack | null }
-export interface SonosState { connected: boolean; groups: SonosGroup[]; players: SonosPlayer[]; locked: string[]; canLock: boolean }
-export interface SonosFavorite { id: string; name: string; description?: string; image?: string; service?: string }
+export interface SonosGroup { id: string; name: string; household?: string; playbackState: string; playerIds: string[]; volume: number | null; muted: boolean; track: SonosTrack | null }
+export interface SonosHousehold { id: string; name: string }
+export interface SonosState { connected: boolean; households: SonosHousehold[]; groups: SonosGroup[]; players: SonosPlayer[]; locked: string[]; canLock: boolean }
+export interface SonosFavorite { id: string; name: string; description?: string; image?: string; service?: string; household?: string }
 
 export const isPlaying = (g: SonosGroup) => g.playbackState === 'PLAYBACK_STATE_PLAYING' || g.playbackState === 'PLAYBACK_STATE_BUFFERING'
 
@@ -50,20 +51,22 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 
 export const sonos = {
   async state(): Promise<SonosState> {
-    if (USE_MOCK) return tick({ connected: mock.connected, groups: mock.groups, players: mock.players, locked: mock.locked, canLock: true })
+    if (USE_MOCK) return tick({ connected: mock.connected, households: [], groups: mock.groups, players: mock.players, locked: mock.locked, canLock: true })
     const d = await call<Partial<SonosState>>({ action: 'state' })
+    const hhs = d.households ?? []
     // Sonos returns rooms in a different order from one refresh to the next, which made the cards jump around. Keep a fixed order.
     const players = [...(d.players ?? [])].sort((a, b) => a.name.localeCompare(b.name))
     const nm = (id: string) => players.find((p) => p.id === id)?.name ?? ''
     const key = (g: SonosGroup) => g.playerIds.map(nm).sort()[0] ?? g.name
     const groups = [...(d.groups ?? [])].sort((a, b) => key(a).localeCompare(key(b)) || a.id.localeCompare(b.id))
-    return { connected: d.connected !== false, groups, players, locked: d.locked ?? [], canLock: !!d.canLock }
+    return { connected: d.connected !== false, households: hhs, groups, players, locked: d.locked ?? [], canLock: !!d.canLock }
   },
   async favorites(): Promise<{ favorites: SonosFavorite[]; debug: string }> {
     if (USE_MOCK) return tick({ favorites: mock.favorites, debug: '' })
     const d = await call<{ favorites?: SonosFavorite[]; debug?: string }>({ action: 'favorites' })
     return { favorites: d.favorites ?? [], debug: d.debug ?? '' }
   },
+  async nameHousehold(householdId: string, name: string) { if (!USE_MOCK) await call({ action: 'nameHousehold', householdId, name }) },
   async connectUrl(): Promise<{ url: string; redirectUri: string }> {
     if (USE_MOCK) return { url: '#', redirectUri: 'https://YOUR-PROJECT.supabase.co/functions/v1/sonos-callback' }
     return call({ action: 'connectUrl' })
