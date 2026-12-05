@@ -32,7 +32,9 @@ export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: 
     const fit = () => {
       // The room for the board is the box minus its padding (clientWidth/Height include it, which used to push the last column and last row off the screen).
       const cs = getComputedStyle(b)
-      const W = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+      const W = b.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H0 = b.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)
+      // Leave a little spare height on a wall TV (it re-wraps text a moment after sizing, and TVs crop a sliver at the edge), so the last row is never cut.
+      const H = widthOnly ? H0 : H0 * 0.965
       if (!W || !H) return
       // A phone is too narrow for every column: keep the text readable (at least half size) and let it swipe sideways.
       const floor = widthOnly && W < 900 ? Math.max(minScale, 0.5) : minScale
