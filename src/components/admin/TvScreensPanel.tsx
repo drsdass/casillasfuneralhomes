@@ -27,6 +27,7 @@ export function TvScreensPanel() {
   })
   const toggle = useMutation({ mutationFn: (s: TvScreen) => tvScreens.setActive(s.id, !s.active), onSuccess: refresh })
   const fresh = useMutation({ mutationFn: (s: TvScreen) => tvScreens.newLink(s.id), onSuccess: refresh })
+  const safe = useMutation({ mutationFn: (v: { s: TvScreen; n: number | null }) => tvScreens.setSafe(v.s.id, v.n), onSuccess: refresh })
   const del = useMutation({ mutationFn: (s: TvScreen) => tvScreens.remove(s.id), onSuccess: refresh })
   const locName = (id?: string) => { const l = locations.find((x) => x.id === id); return l ? l.name.split('—')[1]?.trim() ?? l.name : undefined }
   const copy = async (s: TvScreen) => { try { await navigator.clipboard.writeText(linkFor(s)); setCopied(s.id); setTimeout(() => setCopied(null), 2000) } catch { window.prompt('Copy this link:', linkFor(s)) } }
@@ -77,6 +78,14 @@ export function TvScreensPanel() {
                   <button onClick={() => toggle.mutate(s)} className="inline-flex items-center gap-1.5 text-xs font-medium border border-slate-300 rounded-md px-2.5 py-1.5 hover:bg-slate-50"><Power size={12} /> {s.active ? 'Turn off' : 'Turn on'}</button>
                   <button onClick={() => { if (window.confirm(`Delete the screen "${s.name}"? Its link stops working.`)) del.mutate(s) }} className="inline-flex items-center gap-1.5 text-xs font-medium text-red-600 border border-red-200 rounded-md px-2.5 py-1.5 hover:bg-red-50"><Trash2 size={12} /> Delete</button>
                 </div>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <label htmlFor={`safe-${s.id}`}>Edge margin (TV crops the picture? raise this):</label>
+                <select id={`safe-${s.id}`} value={s.safeMargin ?? ''} onChange={(e) => safe.mutate({ s, n: e.target.value === '' ? null : Number(e.target.value) })} className="border border-slate-200 rounded-md px-2 py-1 bg-white">
+                  <option value="">Standard (2%)</option>
+                  {[3, 4, 5, 6, 8, 10, 12].map((n) => <option key={n} value={n}>{n}% in from every edge</option>)}
+                </select>
+                <span className="text-slate-400">Applies on the monitor within about 20 seconds — nobody needs to be there.</span>
               </div>
               <div className="mt-2 text-xs text-slate-500 break-all select-all">{linkFor(s)}</div>
             </Card>

@@ -14,7 +14,7 @@ export interface BoardRowData {
   custodyStage?: string
 }
 export interface BoardData {
-  screen?: { name: string; locationId?: string | null }
+  screen?: { name: string; locationId?: string | null; safe?: number | null }
   locations: { id: string; name: string }[]
   rows: BoardRowData[]
 }
@@ -64,8 +64,8 @@ export async function loadBoardByToken(token: string): Promise<BoardData> {
 // ---------------------------------------------------------------------------
 // Admin: the list of screens
 // ---------------------------------------------------------------------------
-export interface TvScreen { id: string; orgId: string; locationId?: string; name: string; token: string; active: boolean; lastSeenAt?: string }
-const rowToScreen = (r: any): TvScreen => ({ id: r.id, orgId: r.org_id, locationId: r.location_id ?? undefined, name: r.name, token: r.token, active: r.active, lastSeenAt: r.last_seen_at ?? undefined })
+export interface TvScreen { id: string; orgId: string; locationId?: string; name: string; token: string; active: boolean; lastSeenAt?: string; safeMargin?: number }
+const rowToScreen = (r: any): TvScreen => ({ id: r.id, orgId: r.org_id, locationId: r.location_id ?? undefined, name: r.name, token: r.token, active: r.active, lastSeenAt: r.last_seen_at ?? undefined, safeMargin: r.safe_margin ?? undefined })
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(24))).map((b) => b.toString(16).padStart(2, '0')).join('')
 let mockScreens: TvScreen[] = []
 
@@ -84,6 +84,12 @@ export const tvScreens = {
   async setActive(id: string, active: boolean): Promise<void> {
     if (USE_MOCK) { mockScreens = mockScreens.map((s) => (s.id === id ? { ...s, active } : s)); return }
     const { error } = await supabase!.from('tv_screens').update({ active }).eq('id', id)
+    if (error) throw error
+  },
+  /** How far to pull the board in from the monitor's edges (percent), for a TV that crops the picture. Empty = the default. */
+  async setSafe(id: string, safe: number | null): Promise<void> {
+    if (USE_MOCK) { mockScreens = mockScreens.map((s) => (s.id === id ? { ...s, safeMargin: safe ?? undefined } : s)); return }
+    const { error } = await supabase!.from('tv_screens').update({ safe_margin: safe }).eq('id', id)
     if (error) throw error
   },
   /** A new link: the old address stops working at once. */

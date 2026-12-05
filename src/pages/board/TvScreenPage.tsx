@@ -20,6 +20,8 @@ export default function TvScreenPage() {
   }
   if (!data) return <div className="h-screen bg-[#1f2a1c] text-slate-300 flex items-center justify-center">{isError ? 'Reconnecting…' : 'Loading…'}</div>
   // ?safe=5 pulls the board in from the edges (a percent) for a TV that crops the picture; the default is a small margin.
-  const sp = Number(new URLSearchParams(window.location.search).get('safe'))
+  // An administrator can also set it per screen in Admin → TV Screens (no need to touch the monitor); the link's ?safe= wins if present.
+  const qs = new URLSearchParams(window.location.search).get('safe')
+  const sp = qs !== null ? Number(qs) : Number(data.screen?.safe ?? 0)
   return <BoardView data={data} safe={isFinite(sp) && sp > 0 && sp <= 12 ? sp : 2} />
 }

@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
         specials: (notes ?? []).filter((n: any) => n.case_id === c.id).sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at))).map((n: any) => n.body),
       }
     })
-    return json({ screen: { name: screen.name, locationId: screen.location_id }, locations: locs ?? [], rows })
+    return json({ screen: { name: screen.name, locationId: screen.location_id, safe: screen.safe_margin ?? undefined }, locations: locs ?? [], rows })
   } catch (e) {
     return json({ error: 'Something went wrong. The screen will try again.' }, 500)
   }
