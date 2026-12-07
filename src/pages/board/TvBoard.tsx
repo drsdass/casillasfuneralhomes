@@ -19,7 +19,7 @@ import { shortLocationName } from '@/lib/company'
  * It shrinks the whole board just enough to fit (and lets text re-wrap wider as it shrinks), and re-checks
  * whenever something on the board changes, the TV is resized, or the list loads.
  */
-export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: ReactNode; safe?: number; minScale?: number }) {
+export function FitToScreen({ children, safe = 2, bottom = 0, minScale = 0.2 }: { children: ReactNode; safe?: number; bottom?: number; minScale?: number }) {
   const widthOnly = minScale > 0.2 // computer view: every column fits across the screen, the list scrolls down
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
@@ -58,7 +58,7 @@ export function FitToScreen({ children, safe = 2, minScale = 0.2 }: { children: 
   }, [minScale, widthOnly])
 
   return (
-    <div ref={box} className={`board-fit flex-1 min-h-0 ${minScale > 0.2 ? 'overflow-auto' : 'overflow-hidden'}`} style={{ padding: `${safe * 0.5}vh ${safe}vw ${safe}vh` }}>
+    <div ref={box} className={`board-fit flex-1 min-h-0 ${minScale > 0.2 ? 'overflow-auto' : 'overflow-hidden'}`} style={{ padding: `${safe * 0.5}vh ${safe}vw ${safe + bottom}vh` }}>
       <div ref={inner} className="board-inner" style={{ transform: `scale(${scale})`, transformOrigin: 'top left', ...(minScale > 0.2 ? { height: 'auto' } : {}) }}>{children}</div>
     </div>
   )
@@ -71,7 +71,7 @@ export const boardLocColors = (locations: { id: string; name: string }[]) => {
 }
 
 /** The board itself. Used by the logged-in /board page and by a wall monitor's private /tv/<link> page. */
-export function BoardView({ data, backTo, safe = 2, canOpen = true }: { data: BoardData; backTo?: string; safe?: number; canOpen?: boolean }) {
+export function BoardView({ data, backTo, safe = 2, bottom = 0, canOpen = true }: { data: BoardData; backTo?: string; safe?: number; bottom?: number; canOpen?: boolean }) {
   useKeepAwake()
   const [now, setNow] = useState(new Date())
   useEffect(() => {
@@ -133,7 +133,7 @@ export function BoardView({ data, backTo, safe = 2, canOpen = true }: { data: Bo
         </div>
       </div>
 
-      <FitToScreen safe={safe} minScale={backTo ? 0.4 : 0.2}>
+      <FitToScreen safe={safe} bottom={bottom} minScale={backTo ? 0.4 : 0.2}>
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="text-sm uppercase tracking-wide text-[#d9c78f] border-b-2 border-[#4d5f45]">

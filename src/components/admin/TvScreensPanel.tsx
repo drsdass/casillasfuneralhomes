@@ -28,6 +28,7 @@ export function TvScreensPanel() {
   const toggle = useMutation({ mutationFn: (s: TvScreen) => tvScreens.setActive(s.id, !s.active), onSuccess: refresh })
   const fresh = useMutation({ mutationFn: (s: TvScreen) => tvScreens.newLink(s.id), onSuccess: refresh })
   const safe = useMutation({ mutationFn: (v: { s: TvScreen; n: number | null }) => tvScreens.setSafe(v.s.id, v.n), onSuccess: refresh })
+  const bottom = useMutation({ mutationFn: (v: { s: TvScreen; n: number | null }) => tvScreens.setBottom(v.s.id, v.n), onSuccess: refresh })
   const del = useMutation({ mutationFn: (s: TvScreen) => tvScreens.remove(s.id), onSuccess: refresh })
   const locName = (id?: string) => { const l = locations.find((x) => x.id === id); return l ? l.name.split('—')[1]?.trim() ?? l.name : undefined }
   const copy = async (s: TvScreen) => { try { await navigator.clipboard.writeText(linkFor(s)); setCopied(s.id); setTimeout(() => setCopied(null), 2000) } catch { window.prompt('Copy this link:', linkFor(s)) } }
@@ -84,6 +85,11 @@ export function TvScreensPanel() {
                 <select id={`safe-${s.id}`} value={s.safeMargin ?? ''} onChange={(e) => safe.mutate({ s, n: e.target.value === '' ? null : Number(e.target.value) })} className="border border-slate-200 rounded-md px-2 py-1 bg-white">
                   <option value="">Standard (2%)</option>
                   {[3, 4, 5, 6, 8, 10, 12].map((n) => <option key={n} value={n}>{n}% in from every edge</option>)}
+                </select>
+                <label htmlFor={`bot-${s.id}`} className="ml-2">Bottom cut off? Extra space at the bottom:</label>
+                <select id={`bot-${s.id}`} value={s.safeBottom ?? ''} onChange={(e) => bottom.mutate({ s, n: e.target.value === '' ? null : Number(e.target.value) })} className="border border-slate-200 rounded-md px-2 py-1 bg-white">
+                  <option value="">None</option>
+                  {[3, 5, 8, 10, 12, 15, 20].map((n) => <option key={n} value={n}>{n}% of the height</option>)}
                 </select>
                 <span className="text-slate-400">Applies on the monitor within about 20 seconds — nobody needs to be there.</span>
               </div>

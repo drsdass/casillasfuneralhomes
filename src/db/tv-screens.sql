@@ -26,3 +26,4 @@ notify pgrst, 'reload schema';
 
 -- Per-screen edge margin (percent) for a TV that crops the picture; set in Admin -> TV Screens.
 alter table tv_screens add column if not exists safe_margin numeric;
+alter table tv_screens add column if not exists safe_bottom numeric;

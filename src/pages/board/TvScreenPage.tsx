@@ -23,5 +23,7 @@ export default function TvScreenPage() {
   // An administrator can also set it per screen in Admin → TV Screens (no need to touch the monitor); the link's ?safe= wins if present.
   const qs = new URLSearchParams(window.location.search).get('safe')
   const sp = qs !== null ? Number(qs) : Number(data.screen?.safe ?? 0)
-  return <BoardView data={data} safe={isFinite(sp) && sp > 0 && sp <= 12 ? sp : 2} />
+  const bq = new URLSearchParams(window.location.search).get('bottom')
+  const bp = bq !== null ? Number(bq) : Number(data.screen?.safeBottom ?? 0)
+  return <BoardView data={data} safe={isFinite(sp) && sp > 0 && sp <= 12 ? sp : 2} bottom={isFinite(bp) && bp > 0 && bp <= 25 ? bp : 0} />
 }

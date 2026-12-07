@@ -57,7 +57,8 @@ const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'))
 // tab (status, dates, orders, notes...) shows up everywhere for that case without a manual reload.
 const queryClient: QueryClient = new QueryClient({
   mutationCache: new MutationCache({ onSuccess: () => { void queryClient.invalidateQueries() } }),
-  defaultOptions: { queries: { refetchOnWindowFocus: true, refetchOnReconnect: true, staleTime: 5_000 } },
+  // staleTime 30s: switching pages or tabs reuses what was just loaded; one retry (not three) so a slow database isn't hit harder.
+  defaultOptions: { queries: { refetchOnWindowFocus: true, refetchOnReconnect: true, staleTime: 30_000, retry: 1 } },
 })
 
 export default function App() {
