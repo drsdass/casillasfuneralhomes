@@ -1458,6 +1458,7 @@ export const api = {
     let query = supabase!.from('inbound_emails').select('*').order('received_at', { ascending: false })
     if (filter?.caseId) query = query.eq('case_id', filter.caseId)
     if (filter?.needsReview) query = query.in('match_status', ['suggested', 'unmatched']).eq('direction', 'in')
+    if (!filter?.caseId) query = query.limit(400) // newest 400 is plenty for the Inbox
     const { data, error } = await query
     if (error) throw error
     return (data ?? []).map(rowToEmail)

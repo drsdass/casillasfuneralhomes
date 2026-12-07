@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { loadBoardByToken } from '@/lib/tvBoard'
@@ -6,6 +7,20 @@ import { BoardView } from './TvBoard'
 /** A wall monitor's private page: /tv/<link>. No login. It only shows the board, and refreshes itself every 20 seconds. */
 export default function TvScreenPage() {
   const { token } = useParams<{ token: string }>()
+  // A wall TV never reloads on its own, so it kept running old code after an update. Every 5 minutes, check whether a newer
+  // version of the app has been published and, if so, reload the page once.
+  useEffect(() => {
+    const mine = () => Array.from(document.scripts).map((x) => x.src).filter((x) => /\/assets\/.+\.js/.test(x)).sort().join('|')
+    const loaded = mine()
+    const t = setInterval(async () => {
+      try {
+        const html = await (await fetch(`/?v=${Date.now()}`, { cache: 'no-store' })).text()
+        const now = (html.match(/\/assets\/[^"']+\.js/g) ?? []).map((x) => location.origin + x).sort().join('|')
+        if (now && loaded && now !== loaded) location.reload()
+      } catch { /* offline: try again next time */ }
+    }, 300_000)
+    return () => clearInterval(t)
+  }, [])
   const { data, error, isError } = useQuery({
     queryKey: ['tv-screen', token],
     queryFn: () => loadBoardByToken(token!),

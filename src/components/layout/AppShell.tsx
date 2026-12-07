@@ -24,6 +24,9 @@ import { PresenceHeartbeat, WhoIsOnline } from '@/components/presence/Presence'
 import { NotificationSettingsModal, useNotificationPrefs } from '@/components/presence/NotificationSettings'
 import { isPushOn } from '@/lib/push'
 import { NewEmailAlerts } from '@/components/layout/NewEmailAlerts'
+
+// New-email pop-ups poll the database every 30 s per person. Switched off to keep the system fast; mail still lands in the Inbox.
+const EMAIL_POPUPS_ON = false
 import { BrandLogo } from '@/components/ui/BrandLogo'
 
 const allNavItems = [
@@ -346,7 +349,7 @@ export default function AppShell() {
 
       <PresenceHeartbeat />
       {notifOpen && <NotificationSettingsModal onClose={() => setNotifOpen(false)} />}
-      {visibleNavKeys(currentUser).includes('inbox') && <NewEmailAlerts userId={currentUser.id} orgs={organizations.map((o) => ({ id: o.id, name: o.name }))} activeOrgId={activeOrg?.id} onSwitchOrg={switchOrg} />}
+      {EMAIL_POPUPS_ON && visibleNavKeys(currentUser).includes('inbox') && <NewEmailAlerts userId={currentUser.id} orgs={organizations.map((o) => ({ id: o.id, name: o.name }))} activeOrgId={activeOrg?.id} onSwitchOrg={switchOrg} />}
 
       {toast && (
         <button

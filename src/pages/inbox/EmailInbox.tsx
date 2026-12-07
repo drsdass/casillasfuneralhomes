@@ -41,12 +41,11 @@ export default function EmailInbox() {
   const canManage = currentUser ? canEditCases(currentUser.role) : false
   const isAdmin = currentUser ? canViewAuditLog(currentUser.role) : false // admin and above
 
-  const { data: fetched = [] } = useQuery({
-    queryKey: ['emails', filter === 'needs_review' ? 'needs_review' : 'all'],
-    queryFn: () => api.getEmails(filter === 'needs_review' ? { needsReview: true } : undefined),
-  })
-  // Suspected phishing and marketing live in their own tab so Needs Review stays about real mail.
+  // One load of the mailbox (was two); the tabs are worked out from it here.
   const { data: everything = [] } = useQuery({ queryKey: ['emails', 'all'], queryFn: () => api.getEmails() })
+  const needsReview = (e: InboundEmail) => (e.matchStatus === 'suggested' || e.matchStatus === 'unmatched') && e.direction === 'in'
+  const fetched = filter === 'needs_review' ? everything.filter(needsReview) : everything
+  // Suspected phishing and marketing live in their own tab so Needs Review stays about real mail.
   const junkCount = everything.filter((e) => junkKind(e) && e.matchStatus !== 'ignored').length
   const emails = filter === 'junk' ? everything.filter((e) => junkKind(e)) : filter === 'needs_review' ? fetched.filter((e) => !junkKind(e)) : fetched
   const { data: allCases = [] } = useQuery({ queryKey: ['cases', 'all'], queryFn: () => api.getCases() })
