@@ -111,7 +111,16 @@ export function StatementWorkspace({ caseObj, view, onView, canEdit, currentUser
 
   const saveRate = useMutation({
     mutationFn: (r: string) => api.saveCaseStatement(caseObj.id, '_invoice', { sources: ticked.join('|'), taxRate: r }, currentUser),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['case-statements', caseObj.id] }),
+    // Show the typed rate (even 0) straight away; if the save fails the old rate comes back and a message says so,
+    // instead of the box silently flipping back to the city's default.
+    onMutate: async (r: string) => {
+      await qc.cancelQueries({ queryKey: ['case-statements', caseObj.id] })
+      const prev = qc.getQueryData<Record<string, Record<string, string | number>>>(['case-statements', caseObj.id])
+      qc.setQueryData(['case-statements', caseObj.id], { ...(prev ?? {}), _invoice: { ...(prev?.['_invoice'] ?? {}), sources: ticked.join('|'), taxRate: r } })
+      return { prev }
+    },
+    onError: (_e, _r, ctx) => { if (ctx?.prev) qc.setQueryData(['case-statements', caseObj.id], ctx.prev) },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['case-statements', caseObj.id] }),
   })
   const [rateDraft, setRateDraft] = useState<string | null>(null)
   const commitRate = () => { if (rateDraft === null) return; const n = Number(rateDraft.replace('%', '').trim()); if (rateDraft.trim() !== '' && isFinite(n) && n >= 0 && n < 30) saveRate.mutate(String(n)); setRateDraft(null) }
@@ -197,6 +206,7 @@ export function StatementWorkspace({ caseObj, view, onView, canEdit, currentUser
               <input value={rateDraft ?? String(taxRate)} disabled={!canEdit} inputMode="decimal" aria-label="Sales tax percent"
                 onFocus={(e) => { setRateDraft(String(taxRate)); e.currentTarget.select() }} onChange={(e) => setRateDraft(e.target.value)} onBlur={commitRate} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
                 className="w-16 text-right border border-slate-300 rounded-md px-2 py-1 text-sm" />%
+              {saveRate.isError && <span className="text-xs text-red-600">Couldn't save the rate — try again</span>}
             </label>
             <span className="text-xs text-slate-400 ml-auto">{savedFlash ? <span className="inline-flex items-center gap-1 text-emerald-700"><Check size={13} /> Saved</span> : canEdit ? 'Tick the box on a tab to add that package to the invoice. Tick or untick single items inside it.' : 'View only.'}</span>
           </div>
