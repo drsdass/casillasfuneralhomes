@@ -19,7 +19,7 @@ export default function ChangeAlerts() {
   const can = !!currentUser && atLeast(currentUser.role, 'supervisor')
   const seen = useRef<Set<string> | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
-  const { data } = useQuery({ queryKey: ['change-alerts'], queryFn: () => api.getCaseActivity({ limit: 40, quiet: true }), enabled: can, refetchInterval: 30_000 })
+  const { data } = useQuery({ queryKey: ['change-alerts'], queryFn: () => api.getCaseActivity({ limit: 40, quiet: true }), enabled: can, refetchInterval: 60_000 })
 
   useEffect(() => {
     if (!data || !currentUser) return
@@ -32,15 +32,16 @@ export default function ChangeAlerts() {
     for (const d of others) { const k = `${d.caseId}|${d.whoId}`; groups.set(k, [...(groups.get(k) ?? []), d]) }
     const made: Toast[] = [...groups.entries()].map(([k, list]) => ({
       id: `${k}|${Date.now()}`, caseId: list[0].caseId, name: list[0].caseName || list[0].caseNumber, who: list[0].who,
-      lines: [...new Set(list.slice().reverse().map(describe))].slice(0, 3),
+      lines: [...new Set(list.slice().reverse().map(describe))].slice(0, 2),
     }))
-    setToasts((t) => [...made, ...t].slice(0, 4))
-    for (const m of made) window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== m.id)), 20_000)
+    setToasts((t) => [...made, ...t].slice(0, 3))
+    for (const m of made) window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== m.id)), 9_000)
   }, [data, currentUser])
 
   if (toasts.length === 0) return null
   return (
-    <div className="no-print fixed bottom-4 right-4 z-50 flex w-[22rem] max-w-[calc(100vw-2rem)] flex-col gap-2">
+    <div className="no-print fixed bottom-4 right-4 z-50 flex max-h-[55vh] w-[20rem] max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-hidden">
+      {toasts.length > 1 && <button type="button" onClick={() => setToasts([])} className="self-end rounded-full bg-slate-700/90 px-3 py-1 text-xs text-white shadow hover:bg-slate-800">Clear all</button>}
       {toasts.map((t) => (
         <div key={t.id} className="rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
           <div className="flex items-start gap-2">
@@ -48,7 +49,7 @@ export default function ChangeAlerts() {
             <button type="button" className="min-w-0 flex-1 text-left" onClick={() => { setToasts((x) => x.filter((y) => y.id !== t.id)); nav(`/cases/${t.caseId}`) }}>
               <div className="truncate text-sm font-semibold text-slate-900">{t.name}</div>
               <div className="text-[11px] text-slate-400">{t.who} just made a change</div>
-              {t.lines.map((l, i) => <div key={i} className="mt-1 text-xs leading-snug text-slate-700">{l}</div>)}
+              {t.lines.map((l, i) => <div key={i} className="mt-1 line-clamp-2 text-xs leading-snug text-slate-700">{l}</div>)}
             </button>
             <button type="button" aria-label="Dismiss" onClick={() => setToasts((x) => x.filter((y) => y.id !== t.id))} className="text-slate-400 hover:text-slate-600"><X size={14} /></button>
           </div>
