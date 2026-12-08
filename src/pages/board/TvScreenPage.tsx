@@ -10,14 +10,20 @@ export default function TvScreenPage() {
   // A wall TV never reloads on its own, so it kept running old code after an update. Every 5 minutes, check whether a newer
   // version of the app has been published and, if so, reload the page once.
   useEffect(() => {
-    const mine = () => Array.from(document.scripts).map((x) => x.src).filter((x) => /\/assets\/.+\.js/.test(x)).sort().join('|')
-    const loaded = mine()
+    // Only the page's own <script src> files count (not preload links), so an unchanged app never looks "new".
+    const scriptsIn = (html: string) => [...html.matchAll(/<script[^>]*\ssrc=["']([^"']+\.js)["']/g)].map((m) => new URL(m[1], location.origin).pathname).sort().join('|')
+    const loaded = Array.from(document.scripts).map((x) => x.src).filter((x) => /\/assets\//.test(x)).map((x) => new URL(x).pathname).sort().join('|')
     const t = setInterval(async () => {
       try {
         const html = await (await fetch(`/?v=${Date.now()}`, { cache: 'no-store' })).text()
-        const now = (html.match(/\/assets\/[^"']+\.js/g) ?? []).map((x) => location.origin + x).sort().join('|')
-        if (now && loaded && now !== loaded) location.reload()
-      } catch { /* offline: try again next time */ }
+        const now = scriptsIn(html)
+        if (!now || !loaded || now === loaded) return
+        // Never reload more than once an hour for the same version, so a mismatch can never turn into a reload loop.
+        const last = Number(sessionStorage.getItem('tv-reload-at') ?? 0)
+        if (sessionStorage.getItem('tv-reload-to') === now && Date.now() - last < 3600_000) return
+        sessionStorage.setItem('tv-reload-to', now); sessionStorage.setItem('tv-reload-at', String(Date.now()))
+        location.reload()
+      } catch { /* offline, or storage blocked: try again next time */ }
     }, 300_000)
     return () => clearInterval(t)
   }, [])
