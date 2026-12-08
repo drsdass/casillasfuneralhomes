@@ -16,13 +16,24 @@ export const FLOWERS_RE = /flower|spray|wreath|casket (cover|blanket)/i
 export const BIRDS_RE = /dove|bird/i
 export const ESCORT_RE = /escort|carriage|motorcycle|procession/i
 
-/** Soonest visitation first (then service); cases with no date yet go last. */
-export function boardOrder<T extends { visits: { start: string }[]; services: { start: string }[]; visitationDate?: string; serviceDate?: string; lastName: string }>(rows: T[]): T[] {
-  const first = (xs: { start: string }[]) => xs.map((e) => e.start).sort()[0]
-  const when = (r: T) => first(r.visits) ?? r.visitationDate ?? first(r.services) ?? r.serviceDate
+/**
+ * Ordered by what is NEXT for each case: the soonest visitation or service that has not happened yet.
+ * Once a visitation is over, the case drops down to line up with its service date; a case with nothing left
+ * ahead keeps its last date. Cases with no date yet go last.
+ */
+export function boardOrder<T extends { visits: { start: string; end?: string }[]; services: { start: string; end?: string }[]; visitationDate?: string; serviceDate?: string; lastName: string }>(rows: T[], now: Date = new Date()): T[] {
+  const t = (x: string) => new Date(x).getTime()
+  const when = (r: T): string | undefined => {
+    const evs = [...r.visits, ...r.services]
+    if (evs.length === 0) return r.visitationDate ?? r.serviceDate
+    const over = (e: { start: string; end?: string }) => (e.end && t(e.end) > t(e.start) ? t(e.end) : t(e.start) + 3600_000) <= now.getTime()
+    const ahead = evs.filter((e) => !over(e)).map((e) => e.start).sort((a, b) => t(a) - t(b))
+    if (ahead.length) return ahead[0]
+    return evs.map((e) => e.start).sort((a, b) => t(a) - t(b)).pop() // everything is over: keep its latest date
+  }
   return [...rows].sort((a, b) => {
     const x = when(a), y = when(b)
-    if (x && y) return x.localeCompare(y) || a.lastName.localeCompare(b.lastName)
+    if (x && y) return t(x) - t(y) || a.lastName.localeCompare(b.lastName)
     if (x) return -1
     if (y) return 1
     return a.lastName.localeCompare(b.lastName)
@@ -65,7 +76,7 @@ export function boardSplit<T extends EvRow & { lastName: string }>(rows: T[], no
     if (done) { waiting.push(r); doneAt.set(r, lastEnd ?? now.toISOString()) } else current.push(r)
   }
   waiting.sort((a, b) => (doneAt.get(a) as string).localeCompare(doneAt.get(b) as string) || a.lastName.localeCompare(b.lastName))
-  return { current: boardOrder(current), waiting, doneAt }
+  return { current: boardOrder(current, now), waiting, doneAt }
 }
 
 export type EventPhase = 'now' | 'today' | 'done' | null
