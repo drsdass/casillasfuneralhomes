@@ -111,6 +111,14 @@ self.CASILLAS_EDRS_MAPPING = {
         { key: "birth-value", after: "birth-type", fuzzy: true },
         M("res-kindAlt", "personalInfo.decedentAddress.kindAlt"),
         M("inf-type", "personalInfo.informantMailingAddress.kind"),
+        // Item 27 informant mailing address: the state list appears after the type; the street boxes are named by analogy with the other addresses.
+        { key: "inf-state", after: "inf-type", fuzzy: true },
+        M("inf-num", "personalInfo.informantMailingAddress.streetNumber"),
+        M("inf-street", "personalInfo.informantMailingAddress.streetName"),
+        M("inf-unit", "personalInfo.informantMailingAddress.aptSte"),
+        M("inf-city", "personalInfo.informantMailingAddress.city"),
+        { key: "inf-zip", cap: "27. Zip Code:", part: "zip5" },
+        { key: "inf-zip", cap: "27. Zip Code:", next: true, part: "zip4" },
         M("disp-type", "funeralDirectorInfo.dispositionPlaceAddress.kind"),
         // Item 40 address boxes — named by analogy with the place-of-death address; confirm with "Capture this screen's structure" if one stays empty.
         M("disp-number", "funeralDirectorInfo.dispositionPlaceAddress.streetNumber"),

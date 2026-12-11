@@ -95,7 +95,10 @@
     }
     if (loc.cap) {
       const want = norm(loc.cap)
-      const all = Array.from(doc.querySelectorAll('input, select, textarea')).filter(vis).filter((el) => norm(captionOf(el)) === want)
+      const boxes = Array.from(doc.querySelectorAll('input, select, textarea')).filter(vis)
+      let all = boxes.filter((el) => norm(captionOf(el)) === want)
+      // EDRS sometimes prints extra words around the caption (e.g. "Father/Parent 31. First Name:"): fall back to a caption that ENDS with the wanted text.
+      if (all.length === 0) all = boxes.filter((el) => { const c = norm(captionOf(el)); return c.length > want.length && c.endsWith(want) })
       const inSection = loc.section ? all.filter((el) => norm(sectionOf(doc, el)) === norm(loc.section)) : all
       return inSection[loc.nth || 0] || null
     }
