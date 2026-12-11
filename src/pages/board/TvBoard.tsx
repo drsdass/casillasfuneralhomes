@@ -7,7 +7,7 @@ import { CUSTODY_STAGE_LABELS } from '@/types'
 import { loadBoardData, type BoardData, type BoardRowData, type BoardEvent } from '@/lib/tvBoard'
 import { format } from 'date-fns'
 import { boardDay, boardRange, boardClock, casketTypeFromLines } from '@/lib/boardFormat'
-import { boardSplit, boardEventsOf, eventPhase, extraState, FLOWERS_RE, BIRDS_RE, ESCORT_RE, type BoardExtra } from '@/lib/boardDisp'
+import { BOARD_DISP_OPTIONS, boardSplit, boardEventsOf, eventPhase, extraState, FLOWERS_RE, BIRDS_RE, ESCORT_RE, type BoardExtra } from '@/lib/boardDisp'
 import { ArrowLeft, Check, Clock, Printer } from 'lucide-react'
 import { getCompanyName } from '@/lib/company'
 import { featureTicked } from '@/lib/permissions'
@@ -264,7 +264,7 @@ function BoardRow({ r, color, loc, now, waitingSince, selected, onPick, openTo }
             <td className="py-3 px-2 text-slate-200 align-top" style={last ? line : undefined}>{sv ? <EventLine e={sv} range={false} now={now} /> : i === 0 ? '—' : ''}</td>
             <td className="py-3 px-2 text-slate-200 text-[1.35rem] align-top" style={last ? line : undefined}>{sv || i === 0 ? <Staff e={sv} /> : null}</td>
             {i === 0 && (<>
-              <td rowSpan={n} className="py-3 px-2 text-slate-100 font-semibold whitespace-nowrap align-top" style={line}>{r.boardDisp || <span className="text-slate-500 font-normal">—</span>}</td>
+              <td rowSpan={n} className={`py-3 px-2 text-slate-100 font-semibold align-top ${(BOARD_DISP_OPTIONS as readonly string[]).includes(r.boardDisp ?? '') ? 'whitespace-nowrap' : 'max-w-[9rem] break-words'}`} style={line}>{r.boardDisp || <span className="text-slate-500 font-normal">—</span>}</td>
               <td rowSpan={n} className="py-3 px-2 align-top" style={line}><ExtraCell state={extraState(r.boardFlowers, r.flowers, r.casketLines, FLOWERS_RE)} /></td>
               <td rowSpan={n} className="py-3 px-2 align-top" style={line}><ExtraCell state={extraState(r.boardBirds, r.birds, r.casketLines, BIRDS_RE)} /></td>
               <td rowSpan={n} className="py-3 px-2 align-top" style={line}><ExtraCell state={extraState(r.boardEscort, r.escort, r.casketLines, ESCORT_RE)} /></td>

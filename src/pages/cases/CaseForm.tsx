@@ -1,4 +1,4 @@
-import { BOARD_DISP_OPTIONS } from '@/lib/boardDisp'
+import { DispPicker } from '@/components/ui/DispPicker'
 import { DateTime24, Time24 } from '../../components/ui/DateTime24'
 import { CaseEventsPanel } from '../../components/cases/CaseEventsPanel'
 import { useState, useEffect, type FormEvent } from 'react'
@@ -323,10 +323,7 @@ export default function CaseForm() {
             </div>
             <div>
               <label className={labelClass}>DISP (shown on the TV Board)</label>
-              <select value={boardDisp} onChange={(e) => setBoardDisp(e.target.value)} className={inputClass}>
-                <option value="">— not set —</option>
-                {BOARD_DISP_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
+              <DispPicker value={boardDisp} onCommit={setBoardDisp} className={inputClass} />
             </div>
           </div>
         </Card>

@@ -3,7 +3,8 @@ import { SignDialog } from '@/components/signatures/SignDialog'
 import { deriveServicePatch, deriveVitalEvents } from '@/lib/vitalToCase'
 import { CustodyTimeline } from '@/components/cases/CustodyTimeline'
 import { CaseEventsPanel } from '@/components/cases/CaseEventsPanel'
-import { BOARD_DISP_OPTIONS, BOARD_EXTRA_OPTIONS } from '@/lib/boardDisp'
+import { BOARD_EXTRA_OPTIONS } from '@/lib/boardDisp'
+import { DispPicker } from '@/components/ui/DispPicker'
 import { useParams, Link, useSearchParams, useNavigate } from 'react-router-dom'
 import { DictateButton } from '@/components/ui/DictateButton'
 import { appendChunk } from '@/lib/dictation'
@@ -384,10 +385,7 @@ export default function CaseDetail() {
           {canEdit && (
             <label className="mt-2 inline-flex items-center gap-2 text-xs text-slate-500">
               DISP (TV Board)
-              <select value={c.boardDisp ?? ''} onChange={(e) => setBoardDispMutation.mutate(e.target.value)} className="border border-slate-200 rounded-md px-2 py-1 text-sm text-slate-800 bg-white">
-                <option value="">— not set —</option>
-                {BOARD_DISP_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
+              <DispPicker value={c.boardDisp ?? ''} onCommit={(v) => setBoardDispMutation.mutate(v)} className="border border-slate-200 rounded-md px-2 py-1 text-sm text-slate-800 bg-white" />
             </label>
           )}
           {canEdit && (
