@@ -188,7 +188,7 @@ const gplCanonical: Omit<GplItem, 'id' | 'orgId' | 'locationId'>[] = [
   // Transportation
   { sku: 'TRN-100', name: 'Transfer of Deceased to Funeral Home (25 mile radius)', category: 'service', price: 525, taxable: false, active: true },
   { sku: 'TRN-101', name: 'Second Man Removal', category: 'service', price: 85, taxable: false, active: true },
-  { sku: 'TRN-102', name: 'Hearse (25 mile radius)', category: 'service', price: 170, taxable: false, active: true },
+  { sku: 'TRN-102', name: 'Hearse (25 mile radius)', category: 'service', price: 270, taxable: false, active: true },
   { sku: 'TRN-103', name: 'Service/Utility Vehicle (50 mile radius)', category: 'service', price: 150, taxable: false, active: true },
   { sku: 'TRN-104', name: 'International Transportation (starts at)', category: 'service', price: 350, taxable: false, active: true },
 
@@ -205,7 +205,7 @@ const gplCanonical: Omit<GplItem, 'id' | 'orgId' | 'locationId'>[] = [
   { sku: 'MER-101', name: 'Adult Casket — Mid-Range', category: 'merchandise', price: 2895, taxable: true, active: true },
   { sku: 'MER-102', name: 'Adult Casket — Premium', category: 'merchandise', price: 10500, taxable: true, active: true },
   { sku: 'MER-103', name: 'Infant / Children\u2019s Casket', category: 'merchandise', price: 370, taxable: true, active: true },
-  { sku: 'MER-104', name: 'Rental Casket', category: 'merchandise', price: 1095, taxable: true, active: true },
+  { sku: 'MER-104', name: 'Rental Casket', category: 'merchandise', price: 800, taxable: true, active: true },
   { sku: 'MER-105', name: 'Alternate Container for Cremation', category: 'merchandise', price: 105, taxable: true, active: true },
   { sku: 'MER-106', name: 'Memorial Folders and Prayer Cards (first 100)', category: 'merchandise', price: 50, taxable: true, active: true },
   { sku: 'MER-107', name: 'Memorial Register Book', category: 'merchandise', price: 50, taxable: true, active: true },

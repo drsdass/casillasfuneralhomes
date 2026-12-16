@@ -59,6 +59,8 @@ export function StatementSheet({ sheet, saved, defaults, canEdit, onChange, onSu
   const height = useMemo(() => sheet.rows.reduce((a, b) => a + b, 0), [sheet])
   // Letter page, printed with no browser margin and 0.3in of padding all round: 7.9in x 10.4in of room (96 px per inch).
   const printZoom = Math.min(1, 750 / width, 985 / height)
+  // The form is wider than a portrait page, so after fitting the width it only fills ~2/3 of the sheet. Stretch the rows (not the type) so it fills the page.
+  const rowStretch = Math.max(1, Math.min(1.6, 950 / (height * printZoom)))
 
   useLayoutEffect(() => {
     const el = wrapRef.current
@@ -128,8 +130,8 @@ export function StatementSheet({ sheet, saved, defaults, canEdit, onChange, onSu
   const img = sheet.image
   const imgStyle: CSSProperties | null = img ? {
     position: 'absolute', pointerEvents: 'none',
-    left: colX[img.from[0]] + img.from[2], top: rowY[img.from[1]] + img.from[3],
-    width: colX[img.to[0]] + img.to[2] - (colX[img.from[0]] + img.from[2]), height: rowY[img.to[1]] + img.to[3] - (rowY[img.from[1]] + img.from[3]),
+    left: colX[img.from[0]] + img.from[2], top: `calc(${rowY[img.from[1]] + img.from[3]}px * var(--rk, 1))`,
+    width: colX[img.to[0]] + img.to[2] - (colX[img.from[0]] + img.from[2]), height: `calc(${rowY[img.to[1]] + img.to[3] - (rowY[img.from[1]] + img.from[3])}px * var(--rk, 1))`,
   } : null
 
   const rows: ReactElement[] = []
@@ -176,7 +178,7 @@ export function StatementSheet({ sheet, saved, defaults, canEdit, onChange, onSu
         </td>
       )
     }
-    rows.push(<tr key={r} style={{ height: sheet.rows[r - 1] }}>{tds}</tr>)
+    rows.push(<tr key={r} style={{ height: `calc(${sheet.rows[r - 1]}px * var(--rk, 1))` }}>{tds}</tr>)
   }
 
   return (
@@ -187,10 +189,10 @@ export function StatementSheet({ sheet, saved, defaults, canEdit, onChange, onSu
         .stmt-edit:hover { outline: 1px dashed #5a6f88; outline-offset: -1px; cursor: text; }
         main table.stmt-table { display: table !important; overflow: visible; }
         @page { size: letter portrait; margin: 0; }
-        @media print { .stmt-off { visibility: hidden !important; } .stmt-print { box-sizing: border-box; width: 8.5in !important; padding: 0.3in; } .stmt-sheet { zoom: var(--pz) !important; margin: 0 auto; } .stmt-edit:hover { outline: none; } }
+        @media print { .stmt-sheet { --rk: var(--rkp, 1); } .stmt-off { visibility: hidden !important; } .stmt-print { box-sizing: border-box; width: 8.5in !important; padding: 0.3in; } .stmt-sheet { zoom: var(--pz) !important; margin: 0 auto; } .stmt-edit:hover { outline: none; } }
       `}</style>
       <div className="print-target stmt-print">
-        <div className="stmt-sheet" style={{ ['--sz' as string]: zoom, ['--pz' as string]: printZoom, width, background: '#fff', position: 'relative' } as CSSProperties}>
+        <div className="stmt-sheet" style={{ ['--sz' as string]: zoom, ['--pz' as string]: printZoom, ['--rkp' as string]: rowStretch, width, background: '#fff', position: 'relative' } as CSSProperties}>
           <table className="stmt-table" style={{ borderCollapse: 'collapse', tableLayout: 'fixed', width, color: '#000' }}>
             <colgroup>{sheet.cols.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
             <tbody>{rows}</tbody>

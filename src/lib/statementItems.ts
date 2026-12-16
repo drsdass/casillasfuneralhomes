@@ -113,7 +113,7 @@ export function summarize(sheet: SheetDef, over: Record<string, Raw>) {
   }
   const ev = makeEvaluator(sheet, zeroed)
   const tax = layout.taxKey ? num(ev.get(layout.taxKey)) : 0
-  const credit = layout.creditKeys.reduce((s, k) => s + num(ev.get(k)), 0)
+  const credit = layout.creditKeys.reduce((s, k) => s + Math.abs(num(ev.get(k))), 0)  // a credit always takes money off, whether typed as 50 or -50
   const subtotal = lines.reduce((s, l) => s + l.amount, 0)
   const round = (n: number) => Math.round(n * 100) / 100
   const summary: StatementSummary = { lines, tax: round(tax), credit: round(credit), subtotal: round(subtotal), total: round(subtotal + tax - credit) }

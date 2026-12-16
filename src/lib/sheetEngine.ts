@@ -117,6 +117,7 @@ export function makeEvaluator(sheet: SheetDef, over: Record<string, Raw>) {
         if (name === 'TODAY') return todaySerial()
         if (name === 'RENTAL') return /rental/i.test(String(flat[0] ?? '')) ? 1 : 0   // a rented casket is not a sale, so it carries no sales tax
         if (name === 'ROUND') return Math.round(asNum(flat[0]) * 10 ** asNum(flat[1])) / 10 ** asNum(flat[1])
+        if (name === 'ABS') return Math.abs(asNum(flat[0]))
         if (name === 'MAX') return Math.max(...flat.map(asNum))
         if (name === 'MIN') return Math.min(...flat.map(asNum))
         throw new Error('fn')
