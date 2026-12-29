@@ -36,7 +36,8 @@ export function casketType(name?: string | null): string | undefined {
 
 // Lines on a contract that mention "casket" but are services or packages, not the casket itself
 // (for example "Dressing, Cosmetics, Hair Styling and Casketing of Remains").
-const NOT_THE_CASKET = /dressing|cosmet|casketing|embalm|hair|viewing|visitation|shipping|outer burial|vault|urn\b|package|direct cremation|immediate|purchaser|transfer|service|equipment|staff/i
+// Each word must START a word, so a casket NAME that merely contains one (WEYBURN contains "urn") is not thrown out.
+const NOT_THE_CASKET = /\b(dressing|cosmet|casketing|embalm|hair|viewing|visitation|shipping|outer burial|vault|urn|package|direct cremation|immediate|purchaser|transfer|service|equipment|staff)/i
 
 /** Looks through every line of a case's contract and returns the type of casket (or "Cremation container"). */
 export function casketTypeFromLines(names: string[] | undefined): string | undefined {
