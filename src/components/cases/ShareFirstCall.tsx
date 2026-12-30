@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Share2 } from 'lucide-react'
 import { api } from '@/lib/api'
-import { FirstCallForm } from '@/components/documents/FormTemplates'
+import { FirstCallShareSheet } from '@/components/cases/FirstCallShareSheet'
 
 /**
  * "Send First Call" — turns the finished First Call sheet into a PDF that looks exactly like the printed sheet, then opens the phone's
@@ -14,12 +14,17 @@ export function ShareFirstCall({ caseId, className = '' }: { caseId: string; cla
   const ref = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [ssn, setSsn] = useState('')
 
   const go = async () => {
     if (!c || !ref.current) return
     setBusy(true); setMsg('')
     try {
-      await new Promise((r) => setTimeout(r, 800)) // let the sheet finish drawing
+      // The social security number is read only now, through the audited function, and only sits on this one PDF.
+      let s = ''
+      try { s = (await api.getDecedentSsn(caseId)) ?? '' } catch { /* leave it blank */ }
+      setSsn(s)
+      await new Promise((r) => setTimeout(r, 600)) // let the sheet finish drawing
       const { pdfFromElement } = await import('@/lib/pdfGenerator')
       const blob = await pdfFromElement(ref.current, { small: true })
       const name = `First Call - ${[c.decedent?.lastName, c.decedent?.firstName].filter(Boolean).join(', ') || 'case'}.pdf`
@@ -44,7 +49,7 @@ export function ShareFirstCall({ caseId, className = '' }: { caseId: string; cla
         <Share2 size={15} /> {busy ? 'Making the PDF…' : 'Send First Call (text / email)'}
       </button>
       {msg && <p className="mt-1.5 text-xs text-slate-500">{msg}</p>}
-      {c && <div ref={ref} aria-hidden className="bg-white p-6" style={{ position: 'fixed', left: -10000, top: 0, width: 816 }}><FirstCallForm c={c} /></div>}
+      {c && <div ref={ref} aria-hidden style={{ position: 'fixed', left: -10000, top: 0, width: 816, background: '#fff' }}><FirstCallShareSheet c={c} ssn={ssn} /></div>}
     </div>
   )
 }

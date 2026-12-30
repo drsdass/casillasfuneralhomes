@@ -16,7 +16,7 @@ export async function pdfFromElement(el: HTMLElement, opts?: PdfOpts): Promise<B
 export interface PdfOpts { small?: boolean }
 
 /** What a form box says on paper. A date box holds 2026-11-17 inside; on the page it must read 11/17/2026 (and times as 3:30 PM). */
-function inputText(el: HTMLInputElement | HTMLTextAreaElement): string {
+export function inputText(el: HTMLInputElement | HTMLTextAreaElement): string {
   const v = el.value || ''
   // (the copy being photographed lives in another document, so instanceof would never match — go by the tag)
   if (el.tagName !== 'INPUT' || !v) return v
@@ -89,4 +89,47 @@ export async function pdfFromElements(els: HTMLElement[], opts: PdfOpts = {}): P
     }
   }
   return pdf.output('blob')
+}
+
+
+/**
+ * A copy of a rendered form with every style written onto the elements themselves (and boxes turned into plain text), placed off-screen.
+ * The PDF photographer works on a separate copy of the page; if that copy has not (yet) picked up the page's stylesheet — which
+ * happens on phones — the form comes out unstyled: huge logo, plain serif type, no layout. A copy that carries its own styles can't.
+ * Call `remove()` when done.
+ */
+export function selfStyledCopy(src: HTMLElement, width = 816): { el: HTMLElement; remove: () => void } {
+  const copy = src.cloneNode(true) as HTMLElement
+  const a = [src, ...Array.from(src.querySelectorAll<HTMLElement>('*'))]
+  const b = [copy, ...Array.from(copy.querySelectorAll<HTMLElement>('*'))]
+  for (let i = 0; i < a.length; i++) {
+    const cs = getComputedStyle(a[i])
+    const d = b[i]
+    for (let k = 0; k < cs.length; k++) {
+      const name = cs[k]
+      let val = cs.getPropertyValue(name)
+      if (name === 'font-family') val += ', Arial, Helvetica, sans-serif'
+      d.style.setProperty(name, val)
+    }
+  }
+  // Boxes -> plain text (same idea as the photographer's own swap, but done here where the styles are known).
+  for (let i = 0; i < a.length; i++) {
+    const o = a[i] as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    const tag = o.tagName
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') continue
+    if (tag === 'INPUT' && ((o as HTMLInputElement).type === 'checkbox' || (o as HTMLInputElement).type === 'radio')) continue
+    const d = b[i]
+    const t = document.createElement('div')
+    t.textContent = tag === 'SELECT' ? ((o as HTMLSelectElement).selectedOptions[0]?.textContent ?? '') : inputText(o as HTMLInputElement)
+    t.style.cssText = d.style.cssText
+    t.style.setProperty('white-space', 'pre-wrap'); t.style.setProperty('height', 'auto'); t.style.setProperty('min-height', `${Math.max(o.offsetHeight, 22)}px`)
+    t.style.setProperty('border-style', 'none'); t.style.setProperty('border-bottom', '1px solid #cbd5e1'); t.style.setProperty('background', 'transparent')
+    d.replaceWith(t)
+  }
+  for (const k of ['position', 'left', 'top', 'right', 'bottom']) copy.style.setProperty(k, k === 'position' ? 'static' : 'auto')
+  const box = document.createElement('div')
+  box.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}px;background:#fff;`
+  box.appendChild(copy)
+  document.body.appendChild(box)
+  return { el: box, remove: () => box.remove() }
 }
