@@ -10,6 +10,7 @@ import { Card, SectionHeading } from '@/components/ui/Primitives'
 import { ArrowLeft, Mail, MessageSquare, Copy, Check } from 'lucide-react'
 import type { FirstCallInfo } from '@/types'
 import { getCompanyName } from '@/lib/company'
+import { ShareFirstCall } from '@/components/cases/ShareFirstCall'
 import { DuplicateWarning, useDuplicates } from '@/components/cases/DuplicateWarning'
 
 const sectionLabel = 'bg-slate-600 text-white text-xs font-semibold px-2.5 py-1.5 rounded-t-md'
@@ -278,6 +279,7 @@ export default function FirstCallIntake() {
 
       {!savedCaseId ? (
         <div className="space-y-4">
+          {isEdit && caseId && <ShareFirstCall caseId={caseId} />}
           {draftNote && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               <span>{draftNote}</span>
@@ -453,6 +455,7 @@ export default function FirstCallIntake() {
           )}
           {smsMutation.isSuccess && <div className="text-xs text-emerald-700 mb-3">Text sent.</div>}
 
+          <ShareFirstCall caseId={savedCaseId} className="mb-3" />
           <button
             onClick={() => navigate(`/cases/${savedCaseId}/guide`)}
             className="w-full text-base font-semibold text-white bg-[#3b4a35] rounded-md px-3.5 py-3.5 hover:bg-[#4d5f45] mb-2"
