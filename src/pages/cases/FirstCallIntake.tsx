@@ -226,6 +226,8 @@ export default function FirstCallIntake() {
     if (lastSaved.current === null) { lastSaved.current = baseline.current; if (lastSaved.current === null) return }
     if (draftJson === lastSaved.current || inFlight.current || saveMutation.isPending) return
     if (!locId || (!targetId && !hasName) || dupBlocked) return
+    // Safety: on an existing case, never auto-save a changed decedent name (autofill / a stray edit could rename a real case). Press Save Changes to rename.
+    if (existing && (firstName.trim() !== (existing.decedent.firstName ?? '').trim() || lastName.trim() !== (existing.decedent.lastName ?? '').trim())) return
     const json = draftJson
     const t = window.setTimeout(async () => {
       inFlight.current = true; setAutoStatus('saving')
@@ -298,15 +300,15 @@ export default function FirstCallIntake() {
                 <input value={caseNumber} onChange={(e) => setCaseNumber(e.target.value)} placeholder="Leave blank to auto-generate" className={inputClass + ' max-w-xs'} />
               </div>
               <div className="grid grid-cols-3 gap-3">
-                <div><label className={labelClass}>First Name</label><input value={firstName} onChange={(e) => setFirstName(e.target.value)} className={inputClass} /></div>
-                <div><label className={labelClass}>Middle Name</label><input value={middleName} onChange={(e) => setMiddleName(e.target.value)} className={inputClass} /></div>
-                <div><label className={labelClass}>Last Name</label><input value={lastName} onChange={(e) => setLastName(e.target.value)} className={inputClass} /></div>
+                <div><label className={labelClass}>First Name</label><input value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="off" className={inputClass} /></div>
+                <div><label className={labelClass}>Middle Name</label><input value={middleName} onChange={(e) => setMiddleName(e.target.value)} autoComplete="off" className={inputClass} /></div>
+                <div><label className={labelClass}>Last Name</label><input value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="off" className={inputClass} /></div>
               </div>
               {!targetId && <DuplicateWarning hits={dupes} ack={dupAck} onAck={setDupAck} />}
               <div className="grid grid-cols-3 gap-3">
-                <div><label className={labelClass}>Date of Death</label><input type="date" value={dateOfDeath} onChange={(e) => setDateOfDeath(e.target.value)} className={inputClass} /></div>
+                <div><label className={labelClass}>Date of Death</label><input type="date" value={dateOfDeath} onChange={(e) => setDateOfDeath(e.target.value)} autoComplete="off" className={inputClass} /></div>
                 <div><label className={labelClass}>Time</label><Time24 fine label="Time" value={timeOfDeath} onChange={setTimeOfDeath} /></div>
-                <div><label className={labelClass}>Date of Birth</label><input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} className={inputClass} /></div>
+                <div><label className={labelClass}>Date of Birth</label><input type="date" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} autoComplete="off" className={inputClass} /></div>
               </div>
               <div className="grid grid-cols-2 gap-3 items-end">
                 <div><label className={labelClass}>SS#</label><input value={ssn} onChange={(e) => setSsn(e.target.value)} placeholder={isEdit ? 'Leave blank to keep what\'s on file' : ''} autoComplete="off" className={inputClass} /></div>
@@ -328,17 +330,17 @@ export default function FirstCallIntake() {
                   </label>
                 ))}
               </div>
-              <input value={locationAddress} onChange={(e) => setLocationAddress(e.target.value)} placeholder="Address" className={inputClass} />
+              <input value={locationAddress} onChange={(e) => setLocationAddress(e.target.value)} placeholder="Address" autoComplete="off" className={inputClass} />
               <div className="grid grid-cols-2 gap-3">
-                <div><label className={labelClass}>Gate Code</label><input value={gateCode} onChange={(e) => setGateCode(e.target.value)} className={inputClass} /></div>
-                <div><label className={labelClass}>Weight</label><input value={weight} onChange={(e) => setWeight(e.target.value)} className={inputClass} /></div>
+                <div><label className={labelClass}>Gate Code</label><input value={gateCode} onChange={(e) => setGateCode(e.target.value)} autoComplete="off" className={inputClass} /></div>
+                <div><label className={labelClass}>Weight</label><input value={weight} onChange={(e) => setWeight(e.target.value)} autoComplete="off" className={inputClass} /></div>
               </div>
               <div className="flex flex-wrap items-center gap-6">
                 <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={familyPresent} onChange={(e) => setFamilyPresent(e.target.checked)} className="accent-[#3b4a35]" /> Family Present</label>
                 <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={contagious} onChange={(e) => setContagious(e.target.checked)} className="accent-[#3b4a35]" /> Contagious</label>
-                <div className="flex-1 min-w-[160px]"><input value={familyReady} onChange={(e) => setFamilyReady(e.target.value)} placeholder="Family ready?" className={inputClass} /></div>
+                <div className="flex-1 min-w-[160px]"><input value={familyReady} onChange={(e) => setFamilyReady(e.target.value)} placeholder="Family ready?" autoComplete="off" className={inputClass} /></div>
               </div>
-              <div><label className={labelClass}>Special Instructions</label><input value={locationInstructions} onChange={(e) => setLocationInstructions(e.target.value)} className={inputClass} /></div>
+              <div><label className={labelClass}>Special Instructions</label><input value={locationInstructions} onChange={(e) => setLocationInstructions(e.target.value)} autoComplete="off" className={inputClass} /></div>
             </div>
           </Card>
 
@@ -346,10 +348,10 @@ export default function FirstCallIntake() {
             <div className={sectionLabel}>NEXT OF KIN</div>
             <div className="p-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
-                <div><label className={labelClass}>Name</label><input value={nokName} onChange={(e) => setNokName(e.target.value)} className={inputClass} /></div>
-                <div><label className={labelClass}>Phone</label><input value={nokPhone} onChange={(e) => setNokPhone(e.target.value)} className={inputClass} /></div>
+                <div><label className={labelClass}>Name</label><input value={nokName} onChange={(e) => setNokName(e.target.value)} autoComplete="off" className={inputClass} /></div>
+                <div><label className={labelClass}>Phone</label><input value={nokPhone} onChange={(e) => setNokPhone(e.target.value)} autoComplete="off" className={inputClass} /></div>
               </div>
-              <div className="max-w-xs"><label className={labelClass}>Relationship</label><input value={nokRelationship} onChange={(e) => setNokRelationship(e.target.value)} className={inputClass} /></div>
+              <div className="max-w-xs"><label className={labelClass}>Relationship</label><input value={nokRelationship} onChange={(e) => setNokRelationship(e.target.value)} autoComplete="off" className={inputClass} /></div>
             </div>
           </Card>
 
@@ -358,15 +360,15 @@ export default function FirstCallIntake() {
             <div className="p-4 space-y-3">
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={coronerCase} onChange={(e) => setCoronerCase(e.target.checked)} className="accent-[#3b4a35]" /> Coroner's case</label>
-                <input value={coronerCaseNumber} onChange={(e) => setCoronerCaseNumber(e.target.value)} placeholder="Case #" className={inputClass} />
+                <input value={coronerCaseNumber} onChange={(e) => setCoronerCaseNumber(e.target.value)} placeholder="Case #" autoComplete="off" className={inputClass} />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <input value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder="Doctor" className={inputClass} />
-                <input value={doctorPhone} onChange={(e) => setDoctorPhone(e.target.value)} placeholder="Doctor phone" className={inputClass} />
+                <input value={doctorName} onChange={(e) => setDoctorName(e.target.value)} placeholder="Doctor" autoComplete="off" className={inputClass} />
+                <input value={doctorPhone} onChange={(e) => setDoctorPhone(e.target.value)} placeholder="Doctor phone" autoComplete="off" className={inputClass} />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <input value={hospiceName} onChange={(e) => setHospiceName(e.target.value)} placeholder="Hospice" className={inputClass} />
-                <input value={hospicePhone} onChange={(e) => setHospicePhone(e.target.value)} placeholder="Hospice phone" className={inputClass} />
+                <input value={hospiceName} onChange={(e) => setHospiceName(e.target.value)} placeholder="Hospice" autoComplete="off" className={inputClass} />
+                <input value={hospicePhone} onChange={(e) => setHospicePhone(e.target.value)} placeholder="Hospice phone" autoComplete="off" className={inputClass} />
               </div>
             </div>
           </Card>
@@ -374,12 +376,12 @@ export default function FirstCallIntake() {
           <Card className="overflow-hidden">
             <div className={sectionLabel}>PERSON CALLING</div>
             <div className="p-4 space-y-3">
-              <input value={personCalling} onChange={(e) => setPersonCalling(e.target.value)} placeholder="Person calling" className={inputClass} />
+              <input value={personCalling} onChange={(e) => setPersonCalling(e.target.value)} placeholder="Person calling" autoComplete="off" className={inputClass} />
               <div className="grid grid-cols-2 gap-3">
-                <input value={callReceivedAt} onChange={(e) => setCallReceivedAt(e.target.value)} placeholder="Call received at" className={inputClass} />
-                <input value={timeOfRemoval} onChange={(e) => setTimeOfRemoval(e.target.value)} placeholder="Time of removal" className={inputClass} />
+                <input value={callReceivedAt} onChange={(e) => setCallReceivedAt(e.target.value)} placeholder="Call received at" autoComplete="off" className={inputClass} />
+                <input value={timeOfRemoval} onChange={(e) => setTimeOfRemoval(e.target.value)} placeholder="Time of removal" autoComplete="off" className={inputClass} />
               </div>
-              <input value={callerInstructions} onChange={(e) => setCallerInstructions(e.target.value)} placeholder="Special instructions" className={inputClass} />
+              <input value={callerInstructions} onChange={(e) => setCallerInstructions(e.target.value)} placeholder="Special instructions" autoComplete="off" className={inputClass} />
             </div>
           </Card>
 
@@ -430,7 +432,7 @@ export default function FirstCallIntake() {
                 value={sendTarget}
                 onChange={(e) => setSendTarget(e.target.value)}
                 placeholder={sendMethod === 'text' ? 'Phone number' : 'Email address'}
-                className={inputClass}
+                autoComplete="off" className={inputClass}
               />
               <button
                 onClick={handleSend}
