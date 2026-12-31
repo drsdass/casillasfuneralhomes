@@ -54,6 +54,7 @@ export async function pdfFromElements(els: HTMLElement[], opts: PdfOpts = {}): P
   const pageWidth = pdf.internal.pageSize.getWidth()
   const pageHeight = pdf.internal.pageSize.getHeight()
   for (let i = 0; i < els.length; i++) {
+    els[i].setAttribute('data-pdf-root', '1')
     const canvas = await html2canvas(els[i], {
       scale: opts.small ? 1.5 : 2,
       useCORS: true,
@@ -61,6 +62,16 @@ export async function pdfFromElements(els: HTMLElement[], opts: PdfOpts = {}): P
       // html2canvas clips the text inside <input> boxes (the bottoms of letters get cut off).
       // In the captured copy only, swap each box for plain text so nothing is clipped.
       onclone: (doc) => {
+        // The Statement of Funeral Goods and Services shrinks itself with CSS `zoom` to fit its box. html2canvas can't follow `zoom`:
+        // it measures the words at full size and draws them in the shrunken cells, so the letters pile up on each other.
+        // In the captured copy only, show the sheet at full size and let the page around it grow to fit.
+        const root = doc.querySelector('[data-pdf-root="1"]') as HTMLElement | null
+        if (root && root.querySelector('.stmt-sheet')) {
+          root.querySelectorAll<HTMLElement>('.stmt-sheet').forEach((sh) => sh.style.setProperty('zoom', '1', 'important'))
+          for (let n: HTMLElement | null = root; n && n !== doc.body; n = n.parentElement) {
+            n.style.setProperty('width', 'max-content'); n.style.setProperty('max-width', 'none'); n.style.setProperty('overflow', 'visible')
+          }
+        }
         doc.querySelectorAll('input, textarea').forEach((node) => {
           const el = node as HTMLInputElement | HTMLTextAreaElement
           if (el.tagName === 'INPUT' && ((el as HTMLInputElement).type === 'checkbox' || (el as HTMLInputElement).type === 'radio')) return
@@ -73,6 +84,7 @@ export async function pdfFromElements(els: HTMLElement[], opts: PdfOpts = {}): P
         })
       },
     })
+    els[i].removeAttribute('data-pdf-root')
     const imgData = opts.small ? canvas.toDataURL('image/jpeg', 0.8) : canvas.toDataURL('image/png')
     const imgWidth = pageWidth
     const imgHeight = (canvas.height * imgWidth) / canvas.width
